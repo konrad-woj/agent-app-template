@@ -65,6 +65,42 @@ class TestDispatch:
         assert "no config named 'nope'" in capsys.readouterr().err
 
 
+class TestBadConfigs:
+    def test_broken_yaml_in_configs_dir_does_not_break_listing(self, tmp_path: Path) -> None:
+        (tmp_path / "good.yaml").write_text("type: node_eval\n")
+        (tmp_path / "scratch.yaml").write_text("type: [unclosed\n")
+        with patch.object(run, "CONFIGS_DIR", tmp_path):
+            assert run.available_configs() == {"good": "node_eval"}
+
+    def test_invalid_yaml_config_exits_2(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        bad = tmp_path / "bad.yaml"
+        bad.write_text("type: [unclosed\n")
+        with patch("sys.argv", ["run.py", str(bad)]), pytest.raises(SystemExit) as exc:
+            run.main()
+        assert exc.value.code == 2
+        assert "cannot read config" in capsys.readouterr().err
+
+    def test_config_failing_runner_validation_exits_2(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        bad = tmp_path / "bad.yaml"
+        bad.write_text("type: node_eval\nnodes:\n  - node: critic\n    dataset: node/x.yaml\n")
+        with patch("sys.argv", ["run.py", str(bad)]), pytest.raises(SystemExit) as exc:
+            run.main()
+        assert exc.value.code == 2
+        assert "unknown node" in capsys.readouterr().err
+
+    def test_bare_name_prefers_configs_dir_over_a_local_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (tmp_path / "node_eval").write_text("not a config")
+        monkeypatch.chdir(tmp_path)
+        assert run.resolve("node_eval") == (run.CONFIGS_DIR / "node_eval.yaml", "node_eval")
+
+    def test_local_path_still_resolves(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        (tmp_path / "mine.yaml").write_text("type: node_eval\n")
+        monkeypatch.chdir(tmp_path)
+        assert run.resolve("mine.yaml") == (Path("mine.yaml"), "node_eval")
+
+
 class TestNodeEvalConfig:
     def test_shipped_config_covers_every_node_task(self) -> None:
         cfg = node_eval.load_config(run.CONFIGS_DIR / "node_eval.yaml")
@@ -84,6 +120,34 @@ class TestNodeEvalConfig:
         bad.write_text("items:\n  - id: x\n    input: {}\n    expected_output: {min_plan_step: 2}\n")
         with patch.object(node_eval, "_DATASETS_DIR", tmp_path), pytest.raises(ValueError, match="min_plan_step"):
             load_node_dataset("bad.yaml")
+
+    @pytest.mark.parametrize(
+        ("body", "match"),
+        [
+            ("items:\n  - just a string\n", "must be a mapping"),
+            ("items:\n  - id: x\n    input: {}\n    expected_output:\n", "expected_output must be a mapping"),
+            ("items: {not: a list}\n", "'items' list"),
+            ("items: [unclosed\n", "cannot read dataset"),
+        ],
+    )
+    def test_malformed_dataset_raises_a_clear_error(self, tmp_path: Path, body: str, match: str) -> None:
+        (tmp_path / "bad.yaml").write_text(body)
+        with patch.object(node_eval, "_DATASETS_DIR", tmp_path), pytest.raises(ValueError, match=match):
+            load_node_dataset("bad.yaml")
+
+    def test_items_without_id_get_distinct_labels(self, tmp_path: Path) -> None:
+        item = "  - input: {}\n    expected_output: {}\n"
+        (tmp_path / "d.yaml").write_text("items:\n" + item * 2)
+        with patch.object(node_eval, "_DATASETS_DIR", tmp_path):
+            assert [i["id"] for i in load_node_dataset("d.yaml")] == ["#0", "#1"]
+
+    def test_bad_dataset_is_a_config_error(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+        cfg = tmp_path / "cfg.yaml"
+        cfg.write_text("type: node_eval\nnodes:\n  - node: writer\n    dataset: node/missing.yaml\n")
+        with patch("sys.argv", ["run.py", str(cfg)]), pytest.raises(SystemExit) as exc:
+            run.main()
+        assert exc.value.code == 2
+        assert "cannot read dataset" in capsys.readouterr().err
 
 
 class TestCheckItem:
@@ -131,6 +195,22 @@ class TestRunAsync:
         cfg = NodeEvalConfig(nodes=[NodeSpec(node="writer", dataset="node/writer.yaml")])
         assert await run_async(cfg, llm=llm, save=False) == 1
         assert "[ERROR] writer/" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("node", ["verifier", "input_guard", "planner"])
+    async def test_unparseable_llm_never_passes(self, node: str, capsys: pytest.CaptureFixture[str]) -> None:
+        # Garbage output makes these nodes fall back to verdicts that look valid (supported=True,
+        # status=blocked); those must report as ERROR, not satisfy has_verdict / expected_status.
+        cfg = NodeEvalConfig(nodes=[NodeSpec(node=node, dataset=f"node/{node}.yaml")])
+        assert await run_async(cfg, llm=_mock_llm("not json at all"), save=False) == 1
+        out = capsys.readouterr().out
+        assert "[PASS ]" not in out
+        assert "unparseable" in out
+
+    async def test_same_node_listed_twice_runs_both_datasets(self, capsys: pytest.CaptureFixture[str]) -> None:
+        spec = NodeSpec(node="output_guard", dataset="node/output_guard.yaml")
+        once = len(load_node_dataset(spec.dataset))
+        assert await run_async(NodeEvalConfig(nodes=[spec, spec]), llm=_mock_llm("unused"), save=False) == 0
+        assert capsys.readouterr().out.count("[PASS ] output_guard/") == 2 * once
 
     async def test_empty_selection_fails_closed(self) -> None:
         assert await run_async(NodeEvalConfig(nodes=[]), llm=_mock_llm(""), save=False) == 1
