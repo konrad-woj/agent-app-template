@@ -120,6 +120,7 @@ The question: should the template switch to vLLM Semantic Router (vLLM-SR) v0.5 
 3. Add `docker compose --profile routing` for vLLM-SR plus a doc and an eval comparison script
    (fixed-tier vs router).
 4. ~~Constrain `litellm` in `agent-app/pyproject.toml` (exclude 1.82.7, 1.82.8 and 1.107.0)~~ Done.
+   ~~Release cooldown~~ Done: `[tool.uv] exclude-newer = "30 days"` in both packages.
    Still open: an issue on replacing it with a plain OpenAI-compatible client.
 5. Note in `PLAN-decision-models.md`: vllm-metal now serves Decision 3.0 (text-only
    choice/yes-no/score) on MLX. That's a possible Mac GPU path for Track A.
