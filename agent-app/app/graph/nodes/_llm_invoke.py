@@ -108,6 +108,22 @@ def _resolve_endpoint(cfg: NodeLLMConfig) -> tuple[str | None, str | None]:
     return cfg.base_url, NO_KEY_PLACEHOLDER
 
 
+def _thinking_kwargs(api_base: str | None, thinking: bool) -> dict[str, object]:
+    """Request fields that switch a self-hosted model's thinking mode on or off.
+
+    Only OpenAI-compatible servers that render a chat template (vLLM, vllm-metal, llama.cpp,
+    Unsloth Studio, ...) understand these, so they are sent only when there is an api_base.
+    A provider's own endpoint (PROVIDER_DEFAULT_URL) gets none: LiteLLM forwards unknown
+    fields unchanged, and hosted APIs reject them.
+
+    vLLM and llama.cpp read ``chat_template_kwargs``. The top-level ``enable_thinking`` is kept
+    for servers that read it there; vLLM logs it as ignored.
+    """
+    if api_base is None:
+        return {}
+    return {"enable_thinking": thinking, "chat_template_kwargs": {"enable_thinking": thinking}}
+
+
 def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
     """Construct a LangChain LLM, merging an optional per-node override onto global settings.
 
@@ -131,7 +147,7 @@ def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
         api_key=api_key,
         temperature=cfg.temperature,
         streaming=True,  # required for astream_events to emit on_chat_model_stream chunks; ainvoke still returns a complete aggregated message so the non-streaming endpoint is unaffected
-        model_kwargs={"enable_thinking": thinking},
+        model_kwargs=_thinking_kwargs(api_base, thinking),
         metadata={"timeout_seconds": timeout, "max_retries": max_retries},
     )
 

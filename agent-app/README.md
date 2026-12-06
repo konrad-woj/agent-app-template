@@ -158,8 +158,7 @@ vllm serve mlx-community/Qwen3.5-35B-A3B-4bit \
   --host 127.0.0.1 --port 8890 \
   --max-model-len 32768 --gpu-memory-utilization 0.7 \
   --enable-auto-tool-choice --tool-call-parser qwen3_coder \
-  --reasoning-parser qwen3 \
-  --default-chat-template-kwargs '{"enable_thinking": false}'
+  --reasoning-parser qwen3
 # Ready when the log shows "Application startup complete".
 ```
 
@@ -180,13 +179,12 @@ What the flags do here:
 - `--enable-auto-tool-choice --tool-call-parser qwen3_coder`: tool calling, which the ReAct
   researcher needs.
 - `--reasoning-parser qwen3`: keeps any thinking out of the reply text the nodes parse.
-- `--default-chat-template-kwargs '{"enable_thinking": false}'`: turns thinking off.
-  `AGENT_LLM_THINKING` has no effect with vLLM: the app sends `enable_thinking` as a top-level
-  request field, and vLLM only reads it inside `chat_template_kwargs`. So this server flag decides.
-  Remove it to have Qwen think on every call (slower).
+
+Thinking follows `AGENT_LLM_THINKING` (off by default) and each node's `thinking` setting: the app
+sends it in `chat_template_kwargs`, where vLLM reads it.
 
 Other Mac sizes, from [vllm-metal's recipes](https://docs.vllm.ai/projects/vllm-metal/en/latest/recipes/)
-(same tool, reasoning and thinking flags; those recipes size for vLLM alone, so close other large
+(same tool and reasoning flags; those recipes size for vLLM alone, so close other large
 apps):
 
 | Mac memory | Model | Size flags | Notes |
@@ -221,7 +219,9 @@ node_llm_configs = {
 Each key stays with its own endpoint: `AGENT_LLM_API_KEY` only goes to `AGENT_LLM_BASE_URL`. A node with
 its own URL and no `api_key_env` sends the placeholder `no-key`, so LiteLLM can't fall back to
 `OPENAI_API_KEY` and send it to that host. A missing or empty `api_key_env` variable stops startup with
-an error. See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why model choice lives in node
+an error. Thinking (`AGENT_LLM_THINKING`, `NodeLLMConfig.thinking`) only applies to nodes with an
+OpenAI-compatible URL; a node on `PROVIDER_DEFAULT_URL` sends no thinking fields, because hosted APIs
+reject fields they don't know. See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why model choice lives in node
 config rather than in a router.
 
 ### 3. MCP server (separate terminal)
@@ -268,7 +268,7 @@ All agent variables use the `AGENT_` prefix. Defaults work for local development
 | `AGENT_LLM_MODEL` | `openai/unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit` | LiteLLM model identifier |
 | `AGENT_LLM_BASE_URL` | `http://127.0.0.1:8888/v1` | LLM provider base URL (Unsloth Studio) |
 | `AGENT_LLM_API_KEY` | `None` | API key for the LLM provider (any OpenAI-compatible backend) |
-| `AGENT_LLM_THINKING` | `false` | Enable Qwen3 chain-of-thought mode |
+| `AGENT_LLM_THINKING` | `false` | Enable Qwen3 chain-of-thought mode (sent as `chat_template_kwargs`; OpenAI-compatible servers only) |
 | `AGENT_LLM_TIMEOUT_SECONDS` | `60` | Per-call LLM timeout in seconds |
 | `AGENT_LLM_MAX_RETRIES` | `3` | Retries for transient LLM errors (exponential backoff) |
 | `AGENT_MCP_SERVER_URL` | `http://localhost:8001/mcp` | MCP tool server URL |
