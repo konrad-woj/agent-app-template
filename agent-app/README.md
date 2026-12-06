@@ -17,6 +17,7 @@ docker run --name langgraph-db \
 # 2. LLM backend — pick one, then point AGENT_LLM_BASE_URL/AGENT_LLM_MODEL at it in .env
 #    Unsloth Studio (GUI, recommended): see "LLM setup" below — serves on :8888
 #    llama.cpp (headless): see "LLM setup" below — serves on 8889
+#    vllm-metal (headless, Apple Silicon, concurrent): see "LLM setup" below — serves on :8890
 
 # 3. MCP tool server — separate terminal, port 8001
 cd agent-app
@@ -47,7 +48,7 @@ curl -s -X POST http://localhost:8000/v1/chat \
   -d '{"thread_id": "session-1", "message": "approve", "approve": true}' | jq
 ```
 
-If anything doesn't come up, check [Ports used](#ports-used) below for what should be listening where, and [Local setup](#local-setup) for the full step-by-step (Docker/Postgres, Unsloth vs. llama.cpp, Langfuse, LangGraph Studio). Once the API is live, browse it interactively at `http://localhost:8000/docs`.
+If anything doesn't come up, check [Ports used](#ports-used) below for what should be listening where, and [Local setup](#local-setup) for the full step-by-step (Docker/Postgres, Unsloth vs. llama.cpp vs. vllm-metal, Langfuse, LangGraph Studio). Once the API is live, browse it interactively at `http://localhost:8000/docs`.
 
 ## Ports used
 
@@ -58,6 +59,7 @@ If anything doesn't come up, check [Ports used](#ports-used) below for what shou
 | `8001` | MCP tool server (`web_search`, `fetch_url`, `fact_check`) | `uv run task mcp` (step 3)                          |
 | `8888` | LLM backend — Unsloth Studio (Option A)                   | `unsloth studio -H 127.0.0.1 -p 8888`               |
 | `8889` | LLM backend — llama.cpp server (Option B)                 | `llama-server ... --port 8889`                      |
+| `8890` | LLM backend — vllm-metal (Option C)                       | `vllm serve ... --port 8890`                        |
 | `3000` | Langfuse UI (optional observability)                      | `docker compose up -d` in a cloned `langfuse/` repo |
 
 `AGENT_APP_PORT` / `AGENT_MCP_PORT` change 8000/8001 if either is taken; `AGENT_DB_URI` and `AGENT_LLM_BASE_URL` change 5433/8888 the same way. Port 5433 (not 5432) is deliberate — it avoids clashing with any Postgres you already have running locally, including a Langfuse stack.
@@ -141,6 +143,62 @@ hf download unsloth/Qwen3.6-35B-A3B-MTP-GGUF --include "*UD-Q4_K_XL*"
   --ctx-size 16384 --port 8889
 # Set AGENT_LLM_BASE_URL=http://127.0.0.1:8889/v1
 ```
+
+**Option C — vllm-metal** (headless, Apple Silicon, macOS 15+). vLLM's scheduler, paged KV cache and
+OpenAI server, running on MLX. Pick it when several requests overlap, as they do in this graph's
+parallel research step. The same `vllm serve` flags work with upstream vLLM on Linux GPU nodes.
+See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why.
+
+```bash
+brew tap vllm-project/vllm-metal https://github.com/vllm-project/vllm-metal
+brew install vllm-project/vllm-metal/vllm-metal
+
+# 64 GB Mac. The first run downloads about 20 GB.
+vllm serve mlx-community/Qwen3.5-35B-A3B-4bit \
+  --host 127.0.0.1 --port 8890 \
+  --max-model-len 32768 --gpu-memory-utilization 0.7 \
+  --enable-auto-tool-choice --tool-call-parser qwen3_coder \
+  --reasoning-parser qwen3 \
+  --default-chat-template-kwargs '{"enable_thinking": false}'
+# Ready when the log shows "Application startup complete".
+```
+
+Then in `.env`:
+
+```bash
+AGENT_LLM_BASE_URL=http://127.0.0.1:8890/v1
+AGENT_LLM_MODEL=openai/mlx-community/Qwen3.5-35B-A3B-4bit
+AGENT_LLM_API_KEY=no-key   # any text; the server checks no key unless started with --api-key
+```
+
+What the flags do here:
+
+- `--port 8890`: vLLM's default port is 8000, which this app uses.
+- `--gpu-memory-utilization 0.7`: vLLM reserves this share of memory up front for the model and its
+  cache. The default, 0.92, leaves little room for macOS, Postgres, GLiGuard and the app; vllm-metal's
+  own 64 GB example uses 0.7. Lower it if other apps slow down.
+- `--enable-auto-tool-choice --tool-call-parser qwen3_coder`: tool calling, which the ReAct
+  researcher needs.
+- `--reasoning-parser qwen3`: keeps any thinking out of the reply text the nodes parse.
+- `--default-chat-template-kwargs '{"enable_thinking": false}'`: turns thinking off.
+  `AGENT_LLM_THINKING` has no effect with vLLM: the app sends `enable_thinking` as a top-level
+  request field, and vLLM only reads it inside `chat_template_kwargs`. So this server flag decides.
+  Remove it to have Qwen think on every call (slower).
+
+Other Mac sizes, from [vllm-metal's recipes](https://docs.vllm.ai/projects/vllm-metal/en/latest/recipes/)
+(same tool, reasoning and thinking flags; those recipes size for vLLM alone, so close other large
+apps):
+
+| Mac memory | Model | Size flags | Notes |
+|---|---|---|---|
+| 32 GB | `mlx-community/Qwen3.5-27B-4bit` | `--max-model-len 32768 --max-num-batched-tokens 1024` | 16 GB download; slow on long prompts |
+| 16 GB | `mlx-community/Qwen3.5-9B-MLX-4bit` | `--max-model-len 8192 --max-num-batched-tokens 2048` | 6 GB download; tight alongside the app |
+
+These Qwen3.5 builds are the ones vllm-metal's recipes recommend. The default Unsloth model,
+Qwen3.6-35B-A3B, is also in vllm-metal's
+[support matrix](https://github.com/vllm-project/vllm-metal/blob/main/docs/supported_models.md).
+Prefix caching on these hybrid models is still marked experimental there. If startup fails or the
+model won't fit, see the recipes page's "If it does not start" section.
 
 **Mixing local and hosted models per node.** `AGENT_LLM_*` sets the default endpoint for every node.
 To move one node elsewhere, give its `NodeLLMConfig` (in `app/main.py`) its own `base_url` and the
