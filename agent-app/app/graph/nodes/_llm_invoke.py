@@ -96,7 +96,8 @@ def _resolve_endpoint(cfg: NodeLLMConfig) -> tuple[str | None, str | None]:
                 f"NodeLLMConfig.api_key_env={cfg.api_key_env!r} needs base_url; "
                 "the global endpoint always uses AGENT_LLM_API_KEY"
             )
-        return settings.llm_base_url, settings.llm_api_key
+        # AGENT_LLM_BASE_URL="" means the provider's default endpoint, same as PROVIDER_DEFAULT_URL
+        return settings.llm_base_url or None, settings.llm_api_key
 
     if cfg.api_key_env is not None:
         api_key = os.environ.get(cfg.api_key_env) or None

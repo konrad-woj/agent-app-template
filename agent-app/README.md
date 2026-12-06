@@ -266,7 +266,7 @@ All agent variables use the `AGENT_` prefix. Defaults work for local development
 | `AGENT_DB_URI` | `postgresql://postgres:postgres@localhost:5433/langgraph` | Postgres connection string |
 | `AGENT_DB_POOL_MAX_SIZE` | `20` | Max connections in the checkpointer's AsyncConnectionPool |
 | `AGENT_LLM_MODEL` | `openai/unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit` | LiteLLM model identifier |
-| `AGENT_LLM_BASE_URL` | `http://127.0.0.1:8888/v1` | LLM provider base URL (Unsloth Studio) |
+| `AGENT_LLM_BASE_URL` | `http://127.0.0.1:8888/v1` | LLM provider base URL (Unsloth Studio); empty uses the provider's default endpoint and sends no thinking fields |
 | `AGENT_LLM_API_KEY` | `None` | API key for the LLM provider (any OpenAI-compatible backend) |
 | `AGENT_LLM_THINKING` | `false` | Enable Qwen3 chain-of-thought mode (sent as `chat_template_kwargs`; OpenAI-compatible servers only) |
 | `AGENT_LLM_TIMEOUT_SECONDS` | `60` | Per-call LLM timeout in seconds |

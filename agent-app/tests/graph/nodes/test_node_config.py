@@ -93,14 +93,14 @@ _GLOBAL_URL = "http://127.0.0.1:8888/v1"
 _GLOBAL_KEY = "global-secret"
 
 
-def _build_with_endpoint(cfg: NodeLLMConfig) -> dict:
+def _build_with_endpoint(cfg: NodeLLMConfig, global_url: str = _GLOBAL_URL) -> dict:
     """Build the LLM against fixed global settings; return the kwargs given to ChatLiteLLM."""
     with (
         patch("app.graph.nodes._llm_invoke.ChatLiteLLM") as mock_cls,
         patch("app.graph.nodes._llm_invoke.settings") as mock_settings,
     ):
         mock_settings.llm_model = "openai/default-model"
-        mock_settings.llm_base_url = _GLOBAL_URL
+        mock_settings.llm_base_url = global_url
         mock_settings.llm_api_key = _GLOBAL_KEY
         mock_settings.llm_thinking = False
         mock_settings.llm_timeout_seconds = 60.0
@@ -157,6 +157,13 @@ class TestNodeEndpoints:
         kwargs = _build_with_endpoint(
             NodeLLMConfig(model="anthropic/some-model", base_url=PROVIDER_DEFAULT_URL, thinking=True)
         )
+        assert kwargs["model_kwargs"] == {}
+
+    def test_empty_global_url_uses_provider_default(self) -> None:
+        """AGENT_LLM_BASE_URL="" runs every node on a hosted provider, so no thinking fields either."""
+        kwargs = _build_with_endpoint(NodeLLMConfig(model="anthropic/some-model", thinking=True), global_url="")
+        assert kwargs["api_base"] is None
+        assert kwargs["api_key"] == _GLOBAL_KEY
         assert kwargs["model_kwargs"] == {}
 
     @pytest.mark.parametrize("value", [None, ""])
