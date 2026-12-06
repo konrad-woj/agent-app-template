@@ -65,6 +65,7 @@ class TestBuildLlmOverride:
             build_llm(NodeLLMConfig(thinking=True))
         _, kwargs = mock_cls.call_args
         assert kwargs["model_kwargs"]["enable_thinking"] is True
+        assert kwargs["model_kwargs"]["chat_template_kwargs"] == {"enable_thinking": True}
 
     def test_override_model_passed(self) -> None:
         with patch("app.graph.nodes._llm_invoke.ChatLiteLLM") as mock_cls:
@@ -137,6 +138,26 @@ class TestNodeEndpoints:
         kwargs = _build_with_endpoint(NodeLLMConfig(base_url=PROVIDER_DEFAULT_URL, api_key_env="NODE_TEST_KEY"))
         assert kwargs["api_base"] is None
         assert kwargs["api_key"] == "provider-secret"
+
+    @pytest.mark.parametrize("thinking", [True, False])
+    def test_own_url_gets_chat_template_kwargs(self, thinking: bool) -> None:
+        """vLLM only reads enable_thinking inside chat_template_kwargs."""
+        kwargs = _build_with_endpoint(NodeLLMConfig(base_url="http://127.0.0.1:8890/v1", thinking=thinking))
+        assert kwargs["model_kwargs"] == {
+            "enable_thinking": thinking,
+            "chat_template_kwargs": {"enable_thinking": thinking},
+        }
+
+    def test_global_endpoint_gets_chat_template_kwargs(self) -> None:
+        kwargs = _build_with_endpoint(NodeLLMConfig())
+        assert kwargs["model_kwargs"]["chat_template_kwargs"] == {"enable_thinking": False}
+
+    def test_provider_default_url_gets_no_thinking_fields(self) -> None:
+        """Hosted APIs reject unknown request fields, and LiteLLM forwards them unchanged."""
+        kwargs = _build_with_endpoint(
+            NodeLLMConfig(model="anthropic/some-model", base_url=PROVIDER_DEFAULT_URL, thinking=True)
+        )
+        assert kwargs["model_kwargs"] == {}
 
     @pytest.mark.parametrize("value", [None, ""])
     def test_missing_or_empty_key_env_fails_fast(self, monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
