@@ -114,11 +114,12 @@ The question: should the template switch to vLLM Semantic Router (vLLM-SR) v0.5 
 
 ## Follow-ups
 
-1. Add `base_url` / `api_key_env` (or named profiles) to `NodeLLMConfig`, with tests.
+1. ~~Add `base_url` / `api_key_env` (or named profiles) to `NodeLLMConfig`, with tests.~~ Done:
+   per-node `base_url` and `api_key_env`; keys stay paired with their endpoint.
 2. Add a `vllm-metal` local recipe next to Unsloth Studio in `agent-app/README.md`.
 3. Add `docker compose --profile routing` for vLLM-SR plus a doc and an eval comparison script
    (fixed-tier vs router).
-4. Constrain `litellm` in `agent-app/pyproject.toml` (exclude 1.82.7, 1.82.8 and 1.107.0), and open
-   an issue on replacing it with a plain OpenAI-compatible client.
+4. ~~Constrain `litellm` in `agent-app/pyproject.toml` (exclude 1.82.7, 1.82.8 and 1.107.0)~~ Done.
+   Still open: an issue on replacing it with a plain OpenAI-compatible client.
 5. Note in `PLAN-decision-models.md`: vllm-metal now serves Decision 3.0 (text-only
    choice/yes-no/score) on MLX. That's a possible Mac GPU path for Track A.

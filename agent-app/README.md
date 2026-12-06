@@ -142,6 +142,30 @@ hf download unsloth/Qwen3.6-35B-A3B-MTP-GGUF --include "*UD-Q4_K_XL*"
 # Set AGENT_LLM_BASE_URL=http://127.0.0.1:8889/v1
 ```
 
+**Mixing local and hosted models per node.** `AGENT_LLM_*` sets the default endpoint for every node.
+To move one node elsewhere, give its `NodeLLMConfig` (in `app/main.py`) its own `base_url` and the
+*name* of the environment variable that holds its key:
+
+```python
+from app.graph.nodes._llm_invoke import PROVIDER_DEFAULT_URL, NodeLLMConfig
+
+node_llm_configs = {
+    "input_guard": NodeLLMConfig(temperature=0.0),  # default local endpoint
+    "writer": NodeLLMConfig(  # hosted provider at its own default endpoint
+        model="anthropic/<model-id>", base_url=PROVIDER_DEFAULT_URL, api_key_env="ANTHROPIC_API_KEY"
+    ),
+    "planner": NodeLLMConfig(  # a second local server
+        model="openai/Qwen/Qwen3.5-0.8B", base_url="http://127.0.0.1:8010/v1"
+    ),
+}
+```
+
+Each key stays with its own endpoint: `AGENT_LLM_API_KEY` only goes to `AGENT_LLM_BASE_URL`. A node with
+its own URL and no `api_key_env` sends the placeholder `no-key`, so LiteLLM can't fall back to
+`OPENAI_API_KEY` and send it to that host. A missing or empty `api_key_env` variable stops startup with
+an error. See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why model choice lives in node
+config rather than in a router.
+
 ### 3. MCP server (separate terminal)
 
 ```bash

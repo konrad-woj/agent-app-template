@@ -8,7 +8,8 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.34",
     "pydantic-settings>=2.9",
-    "litellm>=1.70",
+    # 1.82.7, 1.82.8 (2026-03) and 1.107.0 (2026-10) were malicious supply-chain releases; never resolve them.
+    "litellm>=1.70,!=1.82.7,!=1.82.8,!=1.107.0",
     "langchain-core>=0.3",
     "langgraph>=1.2",
     "langgraph-checkpoint-postgres>=3.1",

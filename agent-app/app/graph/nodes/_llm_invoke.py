@@ -19,9 +19,16 @@ Example usage:
 Node-level overrides:
     from app.graph.nodes._llm_invoke import NodeLLMConfig, build_llm
     llm = build_llm(NodeLLMConfig(thinking=True, timeout_seconds=120))
+
+Per-node endpoints (mix local and hosted models in one graph):
+    # Local OpenAI-compatible server (vllm-metal, vLLM, Unsloth Studio, Ollama, ...)
+    NodeLLMConfig(model="openai/Qwen/Qwen3.5-0.8B", base_url="http://127.0.0.1:8000/v1")
+    # Hosted provider at its default endpoint, key read from an env var by name
+    NodeLLMConfig(model="anthropic/<model-id>", base_url=PROVIDER_DEFAULT_URL, api_key_env="ANTHROPIC_API_KEY")
 """
 
 import asyncio
+import os
 import re
 from dataclasses import dataclass
 
@@ -40,15 +47,65 @@ from app.exceptions import LLMError, LLMRateLimitError, LLMServiceError, LLMServ
 logger = get_logger(__name__)
 
 
+PROVIDER_DEFAULT_URL = ""
+"""Pass as ``NodeLLMConfig.base_url`` to call the provider's own default endpoint (no ``api_base``)."""
+
+NO_KEY_PLACEHOLDER = "no-key"
+"""Key sent to a node's own base_url when it names no api_key_env (see NodeLLMConfig)."""
+
+
 @dataclass
 class NodeLLMConfig:
-    """Per-node LLM overrides. Any field left None falls back to the global Settings value."""
+    """Per-node LLM overrides. Any field left None falls back to the global Settings value.
+
+    Endpoint fields:
+      base_url:     None inherits AGENT_LLM_BASE_URL. A URL points this node at another
+                    OpenAI-compatible server. PROVIDER_DEFAULT_URL ("") sends no api_base, so
+                    LiteLLM uses the provider's default endpoint for the model prefix.
+      api_key_env:  Name of the environment variable holding this node's API key. The key itself
+                    never lives in code. Only read when the node sets base_url.
+
+    Keys stay paired with their endpoint, so one endpoint's key never reaches another host:
+      - The global AGENT_LLM_API_KEY is sent only to the global AGENT_LLM_BASE_URL.
+      - A node with its own URL and no api_key_env sends the placeholder NO_KEY_PLACEHOLDER.
+        Without it, LiteLLM would fall back to standard variables such as OPENAI_API_KEY and
+        send that key to the node's host. Local servers accept any key; set api_key_env for
+        one that checks it.
+      - PROVIDER_DEFAULT_URL without api_key_env lets LiteLLM read the provider's standard
+        variable (e.g. ANTHROPIC_API_KEY), which then goes only to that provider's endpoint.
+    """
 
     model: str | None = None
     temperature: float | None = None
     thinking: bool | None = None
     timeout_seconds: float | None = None
     max_retries: int | None = None
+    base_url: str | None = None
+    api_key_env: str | None = None
+
+
+def _resolve_endpoint(cfg: NodeLLMConfig) -> tuple[str | None, str | None]:
+    """Return (api_base, api_key) for a node, keeping each key paired with its own endpoint.
+
+    Raises:
+        ValueError: api_key_env is set without base_url, or names an unset/empty variable.
+    """
+    if cfg.base_url is None:
+        if cfg.api_key_env is not None:
+            raise ValueError(
+                f"NodeLLMConfig.api_key_env={cfg.api_key_env!r} needs base_url; "
+                "the global endpoint always uses AGENT_LLM_API_KEY"
+            )
+        return settings.llm_base_url, settings.llm_api_key
+
+    if cfg.api_key_env is not None:
+        api_key = os.environ.get(cfg.api_key_env) or None
+        if api_key is None:
+            raise ValueError(f"Environment variable {cfg.api_key_env!r} (NodeLLMConfig.api_key_env) is not set")
+        return cfg.base_url or None, api_key
+    if cfg.base_url == PROVIDER_DEFAULT_URL:
+        return None, None
+    return cfg.base_url, NO_KEY_PLACEHOLDER
 
 
 def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
@@ -59,15 +116,19 @@ def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
 
     Args:
         override: Per-node config; None means use all global settings defaults.
+
+    Raises:
+        ValueError: the node's api_key_env is invalid (see _resolve_endpoint).
     """
     cfg = override or NodeLLMConfig()
     timeout = cfg.timeout_seconds if cfg.timeout_seconds is not None else settings.llm_timeout_seconds
     max_retries = cfg.max_retries if cfg.max_retries is not None else settings.llm_max_retries
     thinking = cfg.thinking if cfg.thinking is not None else settings.llm_thinking
+    api_base, api_key = _resolve_endpoint(cfg)
     return ChatLiteLLM(
         model=cfg.model or settings.llm_model,
-        api_base=settings.llm_base_url,
-        api_key=settings.llm_api_key,
+        api_base=api_base,
+        api_key=api_key,
         temperature=cfg.temperature,
         streaming=True,  # required for astream_events to emit on_chat_model_stream chunks; ainvoke still returns a complete aggregated message so the non-streaming endpoint is unaffected
         model_kwargs={"enable_thinking": thinking},
