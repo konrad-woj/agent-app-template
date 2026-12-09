@@ -16,7 +16,7 @@ docker run --name langgraph-db \
 
 # 2. LLM backend — pick one, then point AGENT_LLM_BASE_URL/AGENT_LLM_MODEL at it in .env
 #    Unsloth Studio (GUI, recommended): see "LLM setup" below — serves on :8888
-#    llama.cpp (headless): see "LLM setup" below — serves on 8889
+#    llama.cpp (headless): see "LLM setup" below — serves on :8889
 #    vllm-metal (headless, Apple Silicon, concurrent): see "LLM setup" below — serves on :8890
 
 # 3. MCP tool server — separate terminal, port 8001
@@ -49,6 +49,11 @@ curl -s -X POST http://localhost:8000/v1/chat \
 ```
 
 If anything doesn't come up, check [Ports used](#ports-used) below for what should be listening where, and [Local setup](#local-setup) for the full step-by-step (Docker/Postgres, Unsloth vs. llama.cpp vs. vllm-metal, Langfuse, LangGraph Studio). Once the API is live, browse it interactively at `http://localhost:8000/docs`.
+
+`/ready` doesn't check the LLM backend. If `/v1/chat` returns `"status": "dead_lettered"`, the
+backend is down or rejecting the request (wrong `AGENT_LLM_API_KEY` or `AGENT_LLM_MODEL`); the app
+log line "Node raised unhandled exception" has the error. Fields such as `guard_reason` carry over from
+earlier turns on the same thread, so retry with a new `thread_id`.
 
 ## Ports used
 
@@ -131,6 +136,13 @@ curl -fsSL https://unsloth.ai/install.sh | sh
 unsloth studio -H 127.0.0.1 -p 8888
 # Open http://127.0.0.1:8888, download unsloth/Qwen3.6-35B-A3B-MTP-GGUF (UD-Q4_K_XL quant), click Start.
 # Set AGENT_LLM_BASE_URL=http://127.0.0.1:8888/v1 to the port shown in Studio.
+```
+
+Studio's API requires a key: create one in Studio and put it in `AGENT_LLM_API_KEY`. Then set
+`AGENT_LLM_MODEL` to `openai/` plus the model ID Studio serves:
+
+```bash
+curl -s http://127.0.0.1:8888/v1/models -H "Authorization: Bearer $AGENT_LLM_API_KEY" | jq '.data[].id'
 ```
 
 **Option B — llama.cpp server** (headless):
@@ -218,10 +230,13 @@ node_llm_configs = {
 
 Each key stays with its own endpoint: `AGENT_LLM_API_KEY` only goes to `AGENT_LLM_BASE_URL`. A node with
 its own URL and no `api_key_env` sends the placeholder `no-key`, so LiteLLM can't fall back to
-`OPENAI_API_KEY` and send it to that host. A missing or empty `api_key_env` variable stops startup with
-an error. Thinking (`AGENT_LLM_THINKING`, `NodeLLMConfig.thinking`) only applies to nodes with an
-OpenAI-compatible URL; a node on `PROVIDER_DEFAULT_URL` sends no thinking fields, because hosted APIs
-reject fields they don't know. See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why model choice lives in node
+`OPENAI_API_KEY` and send it to that host. The global endpoint has no such guard: if
+`AGENT_LLM_API_KEY` is unset, LiteLLM sends `OPENAI_API_KEY` there, so set it (any text for a local
+server) whenever `OPENAI_API_KEY` is in your environment or `.env`. A missing or empty `api_key_env`
+variable stops startup with an error. Thinking (`AGENT_LLM_THINKING`, `NodeLLMConfig.thinking`) only
+applies to nodes with an OpenAI-compatible URL; a node on `PROVIDER_DEFAULT_URL` sends no thinking
+fields, because hosted APIs reject fields they don't know. Use `PROVIDER_DEFAULT_URL` with the
+provider's LiteLLM prefix for hosted APIs, not their URL as `base_url`. See [ADR 0001](../docs/adr/0001-model-access-and-routing.md) for why model choice lives in node
 config rather than in a router.
 
 ### 3. MCP server (separate terminal)

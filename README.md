@@ -20,6 +20,7 @@ The repo is a monorepo with three packages:
 - **Reliability safeguards** — configurable ceilings for reflection loops, ReAct steps, LLM timeouts, retries, and total pipeline supersteps
 - **SSE streaming** — writer-node tokens streamed as Server-Sent Events; keepalive ping prevents proxy idle-timeout
 - **Langfuse observability** — optional tracing; configure via `LANGFUSE_*` env vars
+
 ## Decisions and research
 
 - [ADR 0001 — Model access and routing](docs/adr/0001-model-access-and-routing.md) (vLLM Semantic Router, vllm-metal, LiteLLM)
