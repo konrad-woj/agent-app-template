@@ -14,7 +14,7 @@
   - [Dead Letter State](#dead-letter-state)
   - [Circuit Breakers & Loop Guards](#circuit-breakers--loop-guards)
   - [Guardrails — Input, Resume, and Output](#guardrails--input-resume-and-output)
-- [LLM Client (LiteLLM + Unsloth / llama.cpp)](#llm-client-litellm--unsloth--llamacpp)
+- [LLM Client (LiteLLM + Unsloth / llama.cpp / vllm-metal)](#llm-client-litellm--unsloth--llamacpp--vllm-metal)
   - [Node-Level LLM Config](#node-level-llm-config)
 - [Postgres Checkpointer](#postgres-checkpointer)
 - [MCP Server Startup](#mcp-server-startup)
@@ -694,20 +694,24 @@ GLiGuard was chosen because it covers both prompt and response classification, s
 
 ---
 
-## LLM Client (LiteLLM + Unsloth / llama.cpp)
+## LLM Client (LiteLLM + Unsloth / llama.cpp / vllm-metal)
 
 `build_llm()` lives in `nodes/_llm_invoke.py` alongside the retry/timeout wrappers so all LLM
 concerns are co-located. `ChatLiteLLM` comes from `langchain_litellm`. Qwen3 thinking mode goes
-through `model_kwargs={"enable_thinking": ...}` so LiteLLM forwards it to the llama.cpp/Unsloth
-server; `ChatLiteLLM`'s own `thinking=` kwarg is Anthropic-specific and has no effect here.
+through `model_kwargs` as `chat_template_kwargs={"enable_thinking": ...}` (read by vLLM and
+llama.cpp) plus a top-level `enable_thinking`. Nodes on a provider's own endpoint get neither,
+because hosted APIs reject unknown fields. `ChatLiteLLM`'s own `thinking=` kwarg is
+Anthropic-specific and has no effect here.
 
-Config: `AGENT_LLM_MODEL` (default `openai/unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit`), `AGENT_LLM_BASE_URL` (default `http://127.0.0.1:8888/v1`), `AGENT_LLM_THINKING` (default `false`), `AGENT_LLM_TIMEOUT_SECONDS` (default `60`), `AGENT_LLM_MAX_RETRIES` (default `3`), `AGENT_MAX_REFLECTION_ATTEMPTS` (default `5`), `AGENT_MAX_REACT_STEPS` (default `10`).
+Config: `AGENT_LLM_MODEL` (default `openai/unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit`), `AGENT_LLM_BASE_URL` (default `http://127.0.0.1:8888/v1`; empty means the provider's default endpoint), `AGENT_LLM_API_KEY` (default unset), `AGENT_LLM_THINKING` (default `false`), `AGENT_LLM_TIMEOUT_SECONDS` (default `60`), `AGENT_LLM_MAX_RETRIES` (default `3`), `AGENT_MAX_REFLECTION_ATTEMPTS` (default `5`), `AGENT_MAX_REACT_STEPS` (default `10`).
 
 Default model is [Unsloth Qwen3.6](https://unsloth.ai/docs/models/qwen3.6): MLX 4-bit variant running via Unsloth Studio on Apple Silicon. The `openai/` prefix tells LiteLLM to use the OpenAI-compatible endpoint.
 
 ### Node-Level LLM Config
 
 Different nodes have different latency/quality trade-offs: classification-style calls want deterministic output, drafting benefits from a little variety. `NodeLLMConfig` is a dataclass of optional overrides; any field left `None` falls back to the global `Settings` value. `build_llm(override)` is the single construction point.
+
+A node can also run on its own endpoint, so one graph can mix local and hosted models: `base_url` points it at another OpenAI-compatible server (or `PROVIDER_DEFAULT_URL` for the provider's own endpoint), and `api_key_env` names the environment variable holding that endpoint's key. Keys stay paired with their endpoint: a node with its own URL and no `api_key_env` sends the `no-key` placeholder so LiteLLM can't fall back to `OPENAI_API_KEY`, and a missing `api_key_env` variable fails at startup.
 
 ```python
 # nodes/_llm_invoke.py
@@ -718,6 +722,8 @@ class NodeLLMConfig:
     thinking: bool | None = None
     timeout_seconds: float | None = None
     max_retries: int | None = None
+    base_url: str | None = None
+    api_key_env: str | None = None
 
 
 def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
@@ -725,13 +731,14 @@ def build_llm(override: NodeLLMConfig | None = None) -> ChatLiteLLM:
     timeout = cfg.timeout_seconds if cfg.timeout_seconds is not None else settings.llm_timeout_seconds
     max_retries = cfg.max_retries if cfg.max_retries is not None else settings.llm_max_retries
     thinking = cfg.thinking if cfg.thinking is not None else settings.llm_thinking
+    api_base, api_key = _resolve_endpoint(cfg)
     return ChatLiteLLM(
         model=cfg.model or settings.llm_model,
-        api_base=settings.llm_base_url,
-        api_key=settings.llm_api_key,
+        api_base=api_base,
+        api_key=api_key,
         temperature=cfg.temperature,  # None → provider default
         streaming=True,  # required for astream_events to emit on_chat_model_stream chunks
-        model_kwargs={"enable_thinking": thinking},
+        model_kwargs=_thinking_kwargs(api_base, thinking),  # {} when api_base is None
         metadata={"timeout_seconds": timeout, "max_retries": max_retries},
     )
 ```
@@ -1385,7 +1392,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.34",
     "pydantic-settings>=2.9",
-    "litellm>=1.70",
+    "litellm>=1.70,!=1.82.7,!=1.82.8,!=1.107.0",  # excludes the malicious supply-chain releases
     "langchain-litellm>=0.6.6",               # LangChain ChatLiteLLM integration
     "langchain-core>=0.3",
     "langgraph>=1.2",                          # 1.x required: interrupt(), Command, Send, astream_events v2
@@ -1414,6 +1421,9 @@ dev_dependencies = [
     "pip-audit>=2.7",
 ]
 
+[tool.uv]
+exclude-newer = "30 days"                      # release cooldown, also in agent-lib
+
 # GLiGuard model downloaded at first use via HuggingFace Hub:
 #   fastino/gliguard-LLMGuardrails-300M  — 300M, Apache 2.0, mmBERT backbone
 #   Covers: prompt injection, jailbreak, PII, toxicity (multi-label), response safety
@@ -1430,7 +1440,7 @@ dev_dependencies = [
 1. **Prerequisites** — Docker, Python 3.13, uv, an LLM inference server
 2. **Postgres** — `postgres:17` container on port `5433`
 3. **LLM setup** — Option A: Unsloth Studio on `:8888` (default `AGENT_LLM_BASE_URL`);
-   Option B: headless llama.cpp `llama-server` on `:8889`
+   Option B: headless llama.cpp `llama-server` on `:8889`; Option C: vllm-metal `vllm serve` on `:8890`
 4. **MCP server** — `uv run task mcp` on `:8001`
 5. **App** — `uv run python -m app` on `:8000`
 6. **Langfuse** (optional) — local Docker stack on `:3000`
@@ -1475,7 +1485,7 @@ This separation means Studio can inspect the graph topology without starting a P
 - **Phase 5b** ✓: eval judge validates against `QualityVerdict` and the critic against `CriticVerdict`; `scoring_rubric.yaml` thresholds match the new 16-point max (enforced by `check_rubric_matches_verdict`).
 - **Phase 5c** ✓: `guardrail_redteam` covers ≥4 categories including the homoglyph and persona-hijack cases; `tests/evals/test_guardrail_redteam.py` shows a disabled guard flips a case to FAIL.
 - **Phase 5e** ✓: `evals/run.py` dispatches `exp_baseline`, `guardrail_redteam` and `node_eval` by name; an unknown name exits 2 listing the available configs (`tests/evals/test_run.py`).
-- **Phase 6**: `uv run pytest tests/test_prompts.py` passes; full `uv run pytest` suite unaffected; `uv run python -m app` + one curl research request round-trips correctly with externalized prompts.
+- **Phase 6** ✓: `uv run pytest tests/test_prompts.py` passes; full `uv run pytest` suite unaffected; `uv run python -m app` + one curl research request round-trips correctly with externalized prompts.
 - **Phase 7** ✓: `uv run pytest tests/evals` passes; `QualityVerdict`, `scoring_rubric.yaml` and `sample.yaml` describe research answers; `expected_terms` runs in the experiment; shipped trace assertions match the real graph (`plan_review` interrupt, no final-status writer check).
 
 ---

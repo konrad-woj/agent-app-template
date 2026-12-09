@@ -66,7 +66,8 @@ class NodeLLMConfig:
                     never lives in code. Only read when the node sets base_url.
 
     Keys stay paired with their endpoint, so one endpoint's key never reaches another host:
-      - The global AGENT_LLM_API_KEY is sent only to the global AGENT_LLM_BASE_URL.
+      - The global AGENT_LLM_API_KEY is sent only to the global AGENT_LLM_BASE_URL. If it is
+        unset, LiteLLM falls back to OPENAI_API_KEY for that endpoint.
       - A node with its own URL and no api_key_env sends the placeholder NO_KEY_PLACEHOLDER.
         Without it, LiteLLM would fall back to standard variables such as OPENAI_API_KEY and
         send that key to the node's host. Local servers accept any key; set api_key_env for
