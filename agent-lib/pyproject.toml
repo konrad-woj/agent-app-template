@@ -22,6 +22,12 @@ dev = [
     "taskipy>=1.14.0",
 ]
 
+[tool.uv]
+# Supply-chain cooldown: only resolve releases that have been public for 30 days, so a
+# compromised release is usually caught and pulled before we lock it. For an urgent fix,
+# override one package with `exclude-newer-package`, e.g. { litellm = "2026-12-06T00:00:00Z" }.
+exclude-newer = "30 days"
+
 [tool.uv.sources]
 logger = { git = "https://github.com/konrad-woj/logger.git" }
 

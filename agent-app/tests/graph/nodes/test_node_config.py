@@ -6,7 +6,14 @@ import pytest
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 
-from app.graph.nodes._llm_invoke import NodeLLMConfig, build_llm, llm_invoke, llm_invoke_with_retry
+from app.graph.nodes._llm_invoke import (
+    NO_KEY_PLACEHOLDER,
+    PROVIDER_DEFAULT_URL,
+    NodeLLMConfig,
+    build_llm,
+    llm_invoke,
+    llm_invoke_with_retry,
+)
 
 _CONFIG: RunnableConfig = {"configurable": {"thread_id": "test"}}
 _MESSAGES: list[AnyMessage] = [HumanMessage(content="hello")]
@@ -21,6 +28,8 @@ class TestNodeLLMConfig:
         assert cfg.thinking is None
         assert cfg.timeout_seconds is None
         assert cfg.max_retries is None
+        assert cfg.base_url is None
+        assert cfg.api_key_env is None
 
     def test_fields_set_correctly(self) -> None:
         cfg = NodeLLMConfig(model="openai/gpt-4o", temperature=0.2, thinking=True, timeout_seconds=30.0, max_retries=1)
@@ -56,6 +65,7 @@ class TestBuildLlmOverride:
             build_llm(NodeLLMConfig(thinking=True))
         _, kwargs = mock_cls.call_args
         assert kwargs["model_kwargs"]["enable_thinking"] is True
+        assert kwargs["model_kwargs"]["chat_template_kwargs"] == {"enable_thinking": True}
 
     def test_override_model_passed(self) -> None:
         with patch("app.graph.nodes._llm_invoke.ChatLiteLLM") as mock_cls:
@@ -77,6 +87,98 @@ class TestBuildLlmOverride:
             build_llm()
         _, kwargs = mock_cls.call_args
         assert kwargs["model"] == "openai/default-model"
+
+
+_GLOBAL_URL = "http://127.0.0.1:8888/v1"
+_GLOBAL_KEY = "global-secret"
+
+
+def _build_with_endpoint(cfg: NodeLLMConfig, global_url: str = _GLOBAL_URL) -> dict:
+    """Build the LLM against fixed global settings; return the kwargs given to ChatLiteLLM."""
+    with (
+        patch("app.graph.nodes._llm_invoke.ChatLiteLLM") as mock_cls,
+        patch("app.graph.nodes._llm_invoke.settings") as mock_settings,
+    ):
+        mock_settings.llm_model = "openai/default-model"
+        mock_settings.llm_base_url = global_url
+        mock_settings.llm_api_key = _GLOBAL_KEY
+        mock_settings.llm_thinking = False
+        mock_settings.llm_timeout_seconds = 60.0
+        mock_settings.llm_max_retries = 3
+        build_llm(cfg)
+    _, kwargs = mock_cls.call_args
+    return kwargs
+
+
+class TestNodeEndpoints:
+    def test_inherits_global_endpoint_and_key(self) -> None:
+        kwargs = _build_with_endpoint(NodeLLMConfig(model="openai/other"))
+        assert kwargs["api_base"] == _GLOBAL_URL
+        assert kwargs["api_key"] == _GLOBAL_KEY
+
+    def test_own_url_with_key_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("NODE_TEST_KEY", "node-secret")
+        kwargs = _build_with_endpoint(NodeLLMConfig(base_url="https://llm.example.com/v1", api_key_env="NODE_TEST_KEY"))
+        assert kwargs["api_base"] == "https://llm.example.com/v1"
+        assert kwargs["api_key"] == "node-secret"
+
+    def test_own_url_without_key_env_never_gets_global_key(self) -> None:
+        """The global key must not reach another host, and LiteLLM must not fall back to OPENAI_API_KEY."""
+        kwargs = _build_with_endpoint(NodeLLMConfig(base_url="http://127.0.0.1:8000/v1"))
+        assert kwargs["api_base"] == "http://127.0.0.1:8000/v1"
+        assert kwargs["api_key"] == NO_KEY_PLACEHOLDER
+
+    def test_provider_default_url_sends_no_base(self) -> None:
+        kwargs = _build_with_endpoint(NodeLLMConfig(model="anthropic/some-model", base_url=PROVIDER_DEFAULT_URL))
+        assert kwargs["api_base"] is None
+        assert kwargs["api_key"] is None
+
+    def test_provider_default_url_with_key_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("NODE_TEST_KEY", "provider-secret")
+        kwargs = _build_with_endpoint(NodeLLMConfig(base_url=PROVIDER_DEFAULT_URL, api_key_env="NODE_TEST_KEY"))
+        assert kwargs["api_base"] is None
+        assert kwargs["api_key"] == "provider-secret"
+
+    @pytest.mark.parametrize("thinking", [True, False])
+    def test_own_url_gets_chat_template_kwargs(self, thinking: bool) -> None:
+        """vLLM only reads enable_thinking inside chat_template_kwargs."""
+        kwargs = _build_with_endpoint(NodeLLMConfig(base_url="http://127.0.0.1:8890/v1", thinking=thinking))
+        assert kwargs["model_kwargs"] == {
+            "enable_thinking": thinking,
+            "chat_template_kwargs": {"enable_thinking": thinking},
+        }
+
+    def test_global_endpoint_gets_chat_template_kwargs(self) -> None:
+        kwargs = _build_with_endpoint(NodeLLMConfig())
+        assert kwargs["model_kwargs"]["chat_template_kwargs"] == {"enable_thinking": False}
+
+    def test_provider_default_url_gets_no_thinking_fields(self) -> None:
+        """Hosted APIs reject unknown request fields, and LiteLLM forwards them unchanged."""
+        kwargs = _build_with_endpoint(
+            NodeLLMConfig(model="anthropic/some-model", base_url=PROVIDER_DEFAULT_URL, thinking=True)
+        )
+        assert kwargs["model_kwargs"] == {}
+
+    def test_empty_global_url_uses_provider_default(self) -> None:
+        """AGENT_LLM_BASE_URL="" runs every node on a hosted provider, so no thinking fields either."""
+        kwargs = _build_with_endpoint(NodeLLMConfig(model="anthropic/some-model", thinking=True), global_url="")
+        assert kwargs["api_base"] is None
+        assert kwargs["api_key"] == _GLOBAL_KEY
+        assert kwargs["model_kwargs"] == {}
+
+    @pytest.mark.parametrize("value", [None, ""])
+    def test_missing_or_empty_key_env_fails_fast(self, monkeypatch: pytest.MonkeyPatch, value: str | None) -> None:
+        if value is None:
+            monkeypatch.delenv("NODE_TEST_KEY", raising=False)
+        else:
+            monkeypatch.setenv("NODE_TEST_KEY", value)
+        with pytest.raises(ValueError, match="NODE_TEST_KEY"):
+            _build_with_endpoint(NodeLLMConfig(base_url="https://llm.example.com/v1", api_key_env="NODE_TEST_KEY"))
+
+    def test_key_env_without_base_url_is_rejected(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("NODE_TEST_KEY", "node-secret")
+        with pytest.raises(ValueError, match="needs base_url"):
+            _build_with_endpoint(NodeLLMConfig(api_key_env="NODE_TEST_KEY"))
 
 
 class TestLlmInvokeMetadataOverride:
