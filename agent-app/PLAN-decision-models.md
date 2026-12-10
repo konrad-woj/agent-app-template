@@ -59,13 +59,13 @@ What changed in this plan as a result:
 |---|---|
 | Routing adds **OpenDecision-Small (70.6M)** and **Bosun v3.1 0.6B** as candidates | OpenDecision-Small's card reports higher macro-F1 than GLiNER2.5-small and Decide on its suite at a fraction of the size; Bosun v3.1 tops the vendor's own DecisionBench |
 | Routing adds a **fine-tuned plain encoder classifier** (DeBERTa-v3-small/xsmall) as a control | A controlled comparison found a fine-tuned DeBERTa-v3-large beat decision models on every labeled task but one (0.953 vs 0.913 for Jev) |
-| PHI primary pipeline becomes **regex + OpenMed-PII-SuperClinical token classifier**; GLiNER2.5 and Vela become comparators | Span-level PHI is a token-classification job; OpenMed ships 44M/335M/434M Apache-2.0 clinical PII models |
+| PHI primary pipeline becomes **regex + OpenMed-PII-SuperClinical token classifier**; GLiNER2.5 and Vela become comparators | Span-level PHI is a token-classification job; OpenMed ships Small-44M (141M in total) and Large-434M Apache-2.0 clinical PII models, plus a German Small |
 | Confidence gate requires **temperature scaling** and **per-language coverage checks** | OpenDecision-Small's card says probabilities are overconfident without temperature scaling; DecisionPivot shows ranking ≠ correctness; one paper shows a single threshold gives unequal coverage across languages (the repo targets German as well as English) |
 | Fallback-rate expectations raised | Jev-as-a-Judge (accept/escalate cascade) escalated 23–74% depending on version and threshold, and judges were confidently wrong on reference-free prose |
 | GLiFormer demoted to optional | 547 ms CPU (vendor) and no compelling new evidence |
 | Decision 3.0 (vLLM-SR) not added | Multimodal, mostly GPU-oriented, needs a newer vLLM; smallest size ~0.6B |
 
-**Caveats on the new evidence:** much of it comes from search summaries, vendor pages and aggregator sites with inconsistent details; primary model cards were not read in the re-check. Phase 0 verifies each candidate's card, license, confidence output and CPU latency before anything else.
+**Caveats on the new evidence:** much of it comes from search summaries, vendor pages and aggregator sites with inconsistent details; primary model cards were not read in the re-check. Phase 0 verifies each candidate's card, license, confidence output and CPU latency before anything else. **Update 2026-12-10:** Phase 0 is done on Linux; see the [Phase 0 results](../docs/research/2026-12-decision-models-phase0.md).
 
 ## Core Pattern: Decision Model First, LLM on Low Confidence
 
@@ -83,7 +83,7 @@ request ─► cache lookup (hash(text) + label-set version + model version)
 **Design rules**
 1. **One interface, three tracks.** A `DecisionClient` protocol (`classify`, `extract_spans`) with a result type carrying `label`, `confidence`, `abstained`, `spans`, `model_version`, `label_set_version`. Concrete clients wrap each candidate model; tests inject a mock, mirroring `GLiGuardClient` (lazy `load()`, no import-time side effects).
 2. **Confidence gate per track, per label and per language**, not a global threshold. Raw scores are **temperature-scaled** (or isotonic-calibrated) on held-out data first, then thresholds are set on the gold set to hit a target (see below), stored in config, and versioned. Never select thresholds on the evaluation set itself — that gives an optimistic bound, not a calibrated gate.
-3. **What "confidence" means must be verified per model in Phase 0.** Vela exposes probabilities for choice/score questions. The Decide model card (as relayed by third parties) documents a label string or labels above `cls_threshold` but *not* a full probability vector — if so, abstention = "no label above threshold" or a margin we compute ourselves. Do not assume; test.
+3. **What "confidence" means must be verified per model in Phase 0.** Vela exposes probabilities for choice/score questions. The Decide model card (as relayed by third parties) documents a label string or labels above `cls_threshold` but *not* a full probability vector — if so, abstention = "no label above threshold" or a margin we compute ourselves. Do not assume; test. *Phase 0 confirmed it: the GLiNER2 models return only the top label's confidence. The gate per model is fixed in the [Phase 0 results](../docs/research/2026-12-decision-models-phase0.md).*
 4. **Fallback is asymmetric by track.**
    - Routing: fall back to the existing LLM prompt (today's topic check).
    - Evals: fall back to the existing LLM rubric judge.
@@ -134,7 +134,7 @@ Findings that drive the design:
 - **When labels exist, a fine-tuned plain encoder is a strong baseline.** A controlled comparison (arXiv 2610.00346) found a fine-tuned DeBERTa-v3-large had the best accuracy on every labeled task but one; smaller trained classifiers stayed competitive on intents. Encoder-based decision checkpoints collapsed when option text exceeded their input budget. Our label sets are small and fixed, so the fine-tuned classifier is a serious contender, not just a control.
 - Joint scoring (context + all options in one pass) is sensitive to option order; per-option scoring is not but costs more encoder passes (arXiv 2610.30970). Add option-order permutation to the robustness tests.
 - OpenDecision-Small reports 79.3 macro-F1 vs 74.4 (GLiNER2.5-small) and 72.2 (Decide) on its own suite, but 44.2 vs Decide's 56.1 on unseen label sets — fine for fixed routes, weaker if labels change often.
-- Bosun v3.1 (Qwen3-based, GGUF) leads the vendor's own DecisionBench, but an independent paper found it cleared its confidence threshold on only ~3% of requests at best. No CPU latency published.
+- Bosun v3.1 (Qwen3-based, GGUF) leads the vendor's own DecisionBench, but an independent paper found it cleared its confidence threshold on only ~3% of requests at best. Phase 0: about 350 ms CPU p50 in fp32 (x86, 4 vCPUs), and its answer can change with candidate order (`row_id`).
 
 **Candidates (Track A):** GLiNER2.5 small/base, GLiNER2.5-Decide, OpenDecision-Small, Bosun v3.1 0.6B, fine-tuned DeBERTa-v3-small/xsmall classifier (control and contender).
 
@@ -169,13 +169,13 @@ The LLM judge stays for open-ended rubric scoring and for every low-confidence c
 - Generic PII models degrade badly on clinical text: GLiNER-style models ~0.41 F1 on clinical datasets (vendor posts); six open taggers at recall 0.18–0.48 on i2b2 2014 (TIDE 2.0 preprint). A GLiNER fine-tuned on one site's psychiatric EHRs reached 0.98 F1 — fine-tuning is the lever, but that result is single-site.
 - A 125M DeBERTa PHI detector (blog post): ~29 ms on CPU, good on names/places/dates, poor on structured IDs (MRN, license numbers). → deterministic regex for structured identifiers in front of the model.
 - Vela 0.3B reports 0.995 F1 on **short-text** PII; this is not clinical text.
-- **OpenMed-PII-SuperClinical** (44M / 335M / 434M token classifiers, Apache-2.0, 54 PII types) reports 0.954 micro-F1 (44M) on a synthetic Nemotron-PII test split; an author-run on-device PHI benchmark reports the 44M model alone leaked identifiers in roughly 5–15% of synthetic clinical notes. Both synthetic, neither i2b2.
+- **OpenMed-PII-SuperClinical** (Small-44M, 141M in total, and Large-434M token classifiers, Apache-2.0, 54 PII types) reports 0.954 micro-F1 (44M) on a synthetic Nemotron-PII test split; an author-run on-device PHI benchmark reports the 44M model alone leaked identifiers in roughly 5–15% of synthetic clinical notes. Both synthetic, neither i2b2.
 - Meddies-PII (fine-tuned 350M, claims to beat GLiNER2 and OpenAI Privacy Filter) is not released yet — watch, don't plan on it.
 - The current `output_guard` handles six labels only.
 
 **Pipeline**
 1. Deterministic layer: regex/checksum patterns for structured IDs (SSN, phone, email, MRN-like formats, dates, URLs, IPs, device/plate-like IDs).
-2. **Token classifier** (OpenMed-PII-SuperClinical 44M first, 335M if recall requires it) span extraction over the HIPAA Safe Harbor categories (names, geography smaller than state, dates except year, ages > 89, phone, fax, email, SSN, MRN, health plan numbers, account numbers, license numbers, vehicle/device IDs, URLs, IPs, biometric IDs, photos [N/A to text], other unique IDs).
+2. **Token classifier** (OpenMed-PII-SuperClinical Small-44M first, Large-434M if recall requires it) span extraction over the HIPAA Safe Harbor categories (names, geography smaller than state, dates except year, ages > 89, phone, fax, email, SSN, MRN, health plan numbers, account numbers, license numbers, vehicle/device IDs, URLs, IPs, biometric IDs, photos [N/A to text], other unique IDs).
 3. Confidence gate with **asymmetric thresholds (recall-first)**; spans below the accept threshold but above a floor go to a local LLM fallback only to *remove* a redaction; spans below the floor are redacted by default.
 4. Redact with typed placeholders (reuse `redact()` / `[REDACTED:<type>]`), keeping offsets for evaluation.
 
@@ -190,18 +190,18 @@ The LLM judge stays for open-ended rubric scoring and for every low-confidence c
 | Model | Size | License | Track / role | Known risk |
 |---|---|---|---|---|
 | GLiNER2.5 small (74M) / base (194M) | boundary encoders | Apache-2.0 | A: candidate · C: comparator | Community benchmarks are small; weaker on clinical text out of the box |
-| GLiNER2.5-Decide (340M; 1B and multilingual siblings exist) | encoder | Apache-2.0 | A, B: candidate; LoRA adapters 2–10 MB | 167 ms p50 at batch 1 on 48 vCPUs (vendor); label-wording sensitivity; no full probability vector documented |
-| **OpenDecision-Small** (Tokz Labs) — *new* | 70.6M, DeBERTa-v3-xsmall | verify in Phase 0 | A: candidate | Weak on unseen label sets; overconfident without temperature scaling |
-| **Bosun v3.1 0.6B** (Hanno Labs) — *new* | 0.6B, Qwen3 LoRA + decision-token readout; GGUF | Apache-2.0 | A, B: candidate | No CPU latency published; low threshold coverage in an independent paper; benchmark is the vendor's own |
+| GLiNER2.5-Decide (486M; 1B and multilingual siblings exist) | encoder | Apache-2.0 | A, B: candidate; LoRA adapters 2–10 MB | 167 ms p50 at batch 1 on 48 vCPUs (vendor), 248 ms on 4 vCPUs (Phase 0); label-wording sensitivity; top-label confidence only |
+| **OpenDecision-Small** (Tokz Labs) — *new* | 70.6M, DeBERTa-v3-xsmall | Apache-2.0 | A: candidate | Weak on unseen label sets; overconfident without temperature scaling (its `policy` saturated at 1.0 in Phase 0); no batch API |
+| **Bosun v3.1 0.6B** (Hanno Labs) — *new* | 0.6B, Qwen3-0.6B base + LoRA + decision-token readout; GGUF | Apache-2.0 | A, B: candidate | ~350 ms CPU p50 fp32 (Phase 0); answer depends on candidate order; low threshold coverage in an independent paper; benchmark is the vendor's own |
 | **Fine-tuned DeBERTa-v3-small/xsmall classifier** — *new* | 22–44M backbone | MIT | A: control and contender | Needs labels (synthetic + gold); retrain when labels change |
 | Vela-2.0-0.3B (vLLM-SR / KR Labs) | 0.3B ModernBERT encoder | Apache-2.0 | A/B guard signals · C: comparator | ~79–128 ms CPU p50 vs ~16 ms for Vela 1.0 (~560-token schema per request); Vela 0.8B on CPU ~2.8 s → not used |
-| **OpenMed-PII-SuperClinical 44M / 335M** — *new* | token classifiers | Apache-2.0 | C: primary | Scores are on synthetic data; no i2b2 result found |
-| fastino/gliguard-LLMGuardrails-300M | 300M | Apache-2.0 | Current guard; control for guard + PII | Batch size 1 in the current wrapper |
+| **OpenMed-PII-SuperClinical Small-44M (141M) / Large-434M** — *new* | token classifiers | Apache-2.0 | C: primary | Scores are on synthetic data; no i2b2 result found |
+| fastino/gliguard-LLMGuardrails-300M | 208M | Apache-2.0 | Current guard; control for guard + PII | Batch size 1 in the current wrapper |
 | Presidio, NVIDIA `gliner-PII` | — | — | C: controls | Not clinical-tuned |
 | GLiFormer (Knowledgator) — *demoted* | base → large | Apache-2.0 | Optional structuring control | 547 ms CPU for structuring (vendor) |
 | Jev (hosted) | — | proprietary | B: optional reference on synthetic data only | No weights; cannot see raw PHI |
 
-Watched, not in the bake-off: Decision 3.0 (vLLM-SR; GPU-oriented), Meddies-PII (unreleased), Crivo compact encoders (arXiv 2610.30970; weight availability unconfirmed), Laya (193–464 ms CPU per roundups).
+Watched, not in the bake-off: Decision 3.0 (vLLM-SR; GPU-oriented; since Nov 2026 vllm-metal serves it on MLX for text-only choice, yes/no and score questions, a possible Mac GPU path for Track A), Meddies-PII (unreleased), Crivo compact encoders (arXiv 2610.30970; weight availability unconfirmed), Laya (193–464 ms CPU per roundups).
 
 All vendor-reported figures above are unverified until reproduced in Phase 2.
 
@@ -211,7 +211,7 @@ All vendor-reported figures above are unverified until reproduced in Phase 2.
 2. **Synthetic generation** with a strong teacher LLM *inside the trust boundary* (local model for demo; in-VPC in production): diverse phrasing, hard negatives, and adversarial cases per label.
 3. **Gold set:** a few hundred clinician-reviewed examples per track, used **only** for validation, calibration and final reporting — never for training.
 4. **Train a plain classifier head** (DeBERTa-v3-small/xsmall) on the same synthetic data for Track A as the control every decision model must beat.
-5. **Train LoRA adapters** (GLiNER2 recipe: `use_lora=True`, r=8, alpha=16; early stopping on validation) per track on Decide / GLiNER2.5 base, Vela 0.3B, OpenDecision-Small and Bosun 0.6B where fine-tuning is supported (Bosun is itself a Qwen3 LoRA). Adapters are 2–10 MB and hot-swappable. Confirm Vela's fine-tuning path in Phase 0 — the recipe was not found in the sources reviewed.
+5. **Train LoRA adapters** (GLiNER2 recipe: `use_lora=True`, r=8, alpha=16; early stopping on validation) per track on Decide / GLiNER2.5 base, Vela 0.3B, OpenDecision-Small and Bosun 0.6B where fine-tuning is supported (Bosun is itself a Qwen3 LoRA). Adapters are 2–10 MB and hot-swappable. Phase 0 found no user fine-tuning recipe for Vela or Bosun (Vela's `TRAINING.md` only describes how it was trained).
 6. **Fine-tune the PHI token classifier** (OpenMed 44M) on synthetic clinical notes with HIPAA-mapped labels if zero-shot recall misses the gate.
 7. **Calibrate the gate:** pick thresholds on the gold set (per label) for a target selective precision (routing/evals) or target recall (PHI); report the resulting fallback rate. Temperature-scale first. Re-check calibration after any quantization or adapter change, and per language.
 8. **Close the loop:** fallback cases → review queue → clinician-reviewed → next training round.
@@ -236,7 +236,7 @@ evals/decision_bench/
 **Acceptance gates (initial, to be refined in Phase 0):**
 - Routing/evals: cascade accuracy within 2 points of LLM-only on the gold set at ≤ 50% fallback rate; p95 end-to-end decision latency ≤ 200 ms at concurrency 25 on the demo machine.
 - PHI: per-category recall ≥ the best control and ≥ 0.95 on structured IDs and names (target; revise with clinicians); leakage rate reported with confidence intervals.
-- Determinism: 100% identical outputs on the decision path across 100 repeats, thread counts {1, 2, 4, 8}, batch compositions and option orderings.
+- Determinism (revised after Phase 0): bit-exact outputs across 100 repeats and under concurrency at a pinned thread count; identical labels and probabilities within 1e-3 across thread counts {1, 2, 4, 8} and batch compositions; identical labels across option orderings. Bit-exact output across thread counts and batches is not achievable for Decide, OpenDecision, Bosun or any batched path.
 - Calibration: expected calibration error reported per track and language after temperature scaling; accepted-set accuracy holds within 2 points across English and German.
 - Every decision-model candidate must beat the fine-tuned DeBERTa control on Track A, or the control wins.
 
@@ -247,6 +247,7 @@ evals/decision_bench/
 - Install `gliner2` and `transformers`; load Decide, GLiNER2.5 small/base, OpenDecision-Small, Bosun 0.6B (GGUF via llama.cpp and HF weights), Vela 0.3B and OpenMed-PII 44M on the Mac; record what each exposes (confidence/probabilities, abstention, batch API, max tokens, fine-tuning support) and a single-request CPU latency.
 - Confirm thread-safety and batch-invariance with identical-output tests.
 - **Done when:** a table of per-model signals exists and the confidence-gate definition per model is fixed.
+- **Status (2026-12-10): done on Linux x86.** Results, the gate per model and the probe script are in the [Phase 0 results](../docs/research/2026-12-decision-models-phase0.md). Still to run on the Mac: the same probe, Bosun GGUF through llama.cpp, and Decision 3.0 through vllm-metal.
 
 ### Phase 1 — Datasets and metrics
 - Label schemas, synthetic generators, first gold sets per track; `metrics.py` with tests.
@@ -278,7 +279,7 @@ evals/decision_bench/
 ## Risks and Open Questions
 
 - **Vendor numbers may not reproduce.** Mitigation: Phase 2 reproduces them on our hardware and data.
-- **Confidence may not be calibrated or even exposed** (Decide). Mitigation: Phase 0; margin/threshold abstention; calibration set.
+- **Confidence may not be calibrated or even exposed.** Phase 0: the GLiNER2 models expose the top label's confidence only, and OpenDecision's distribution saturates. Mitigation: the gates fixed in Phase 0, temperature scaling and a calibration set.
 - **Apple Silicon ≠ Graviton/Xeon.** Latency and backend ranking may differ on EKS; keep the harness runnable on Linux x86/ARM.
 - **Label-wording sensitivity** can make routing brittle; paraphrase tests and versioned label sets.
 - **Zero-shot PHI recall may be too low to be useful**; fine-tuning and the regex layer are likely mandatory, and a fail-closed default is required.
