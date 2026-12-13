@@ -252,7 +252,7 @@ evals/decision_bench/
 ### Phase 1 — Datasets and metrics
 - Label schemas, synthetic generators, first gold sets per track; `metrics.py` with tests.
 - **Done when:** each track has a validated dataset and reproducible metrics on a trivial baseline (regex / LLM-only).
-- **Status (2026-12-13): done for Tracks A and C; Track B next.** The harness is in [`evals/decision_bench/README.md`](evals/decision_bench/README.md): versioned label sets, seeded generators, draft gold sets (212 items, not yet reviewed by a person; the PHI set was checked against Safe Harbor, the i2b2 2014 guidelines and identifier-format references), metrics and rule baselines; `uv run python evals/run.py decision_baseline`. Before Phase 2: review the gold sets (clinician review for PHI) and grow them, since 45–60 items give confidence intervals about 25 points wide.
+- **Status (2026-12-13): done for Tracks A and C; Track B next.** The harness is in [`evals/decision_bench/README.md`](evals/decision_bench/README.md): versioned label sets, seeded generators, draft gold sets (212 items, not yet reviewed by a person; the PHI set was checked against Safe Harbor, the i2b2 2014 guidelines and identifier-format references, and keeps i2b2's stricter marking of staff names, ward contacts and staff badges), metrics and rule baselines; `uv run python evals/run.py decision_baseline`. Before Phase 2: review the gold sets (clinician review for PHI) and grow them, since 45–60 items give confidence intervals about 25 points wide.
 
 ### Phase 2 — Zero-shot bake-off
 - Run the matrix zero-shot; serving variants S1–S3; produce the report.

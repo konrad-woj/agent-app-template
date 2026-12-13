@@ -103,7 +103,7 @@ J Biomed Inform 2015, Appendix A), which apply "a risk-averse interpretation of 
    - Pager numbers are `phone` (i2b2).
 7. **Overlaps.** No two spans overlap. Words that are also names (`hope`, `will`, `May`) are marked only when they name a person.
 
-**Stricter than Safe Harbor, on purpose.** These follow i2b2's practice:
+**Stricter than Safe Harbor, on purpose (decided 2026-12-13).** These follow i2b2's practice:
 
 - names of clinicians and staff
 - contact details of wards and departments (phone, fax, email)
