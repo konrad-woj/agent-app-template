@@ -1,0 +1,153 @@
+# Decision bench
+
+This folder holds the harness for the decision-model bake-off in
+[`PLAN-decision-models.md`](../../PLAN-decision-models.md). Phase 1 added two parts:
+
+- datasets and metrics for Track A (routing) and Track C (PHI)
+- rule baselines that every decision model has to beat
+
+Track B (eval checks) comes next. All datasets are in English.
+
+```bash
+uv run python evals/run.py decision_baseline           # score the baselines on the gold sets
+uv run python -m evals.decision_bench.generate         # regenerate the *.synthetic.yaml files
+uv run pytest tests/evals/decision_bench               # schemas, metrics, generators, baselines
+```
+
+The scoring command needs no LLM, model download, app server or database.
+
+## Layout
+
+```
+evals/decision_bench/
+├── label_sets/     # versioned label sets: routing_scope, routing_tool, routing_tier, phi_hipaa (v1)
+├── datasets/       # *.gold.yaml: hand-written draft gold sets; *.synthetic.yaml: generated
+├── generate/       # routing.py and phi.py templates (seeded); paraphrase.py (optional LLM pass)
+├── schemas.py      # pydantic models, PHI markup parser, dataset loader and validator
+├── metrics.py      # classification, cascade, calibration, spans, leakage, determinism, latency
+├── baselines.py    # KeywordRouter (Track A) and RegexPhiDetector (Track C)
+└── run.py          # the `decision_bench` runner behind evals/run.py
+```
+
+## Datasets
+
+| File | Items | What it's for |
+|---|---|---|
+| `routing_scope.gold.yaml` | 60 | Scope (input_guard layer 3): in scope / clinical advice / out of scope / unclear |
+| `routing_tool.gold.yaml` | 48 | First tool: web_search / fetch_url / fact_check / none |
+| `routing_tier.gold.yaml` | 45 | Model tier: fast / strong / strong+thinking |
+| `phi.gold.yaml` | 59 | PHI spans over the 18 Safe Harbor categories, plus protected clinical text |
+| `*.synthetic.yaml` | 60 / 60 / 45 / 130 | Template data for coverage and, later, training. Not for reporting. |
+
+**Gold sets are drafts.**
+
+- One person wrote and labelled every gold item. All are marked `review_status: draft`, and the runner reports how many are still unreviewed.
+- To promote an item, a second reviewer agrees with the label and sets `review_status: reviewed`. For PHI, the plan wants a clinician to do this.
+- Gold sets are for validation, calibration and reporting only. Never train on them.
+- Hard cases carry tags (`hard_negative`, `impersonal_advice`, `common_word_name`, `partial_date`, …) so results can be broken down by them.
+
+**Synthetic files are generated.**
+
+- Don't edit them by hand. Change the templates and regenerate.
+- A test fails when a committed file no longer matches a fresh generation.
+- Structured identifiers come only from ranges reserved for fiction or documentation:
+  - phones: 555-01xx
+  - email and URLs: `example.*`
+  - IPs: RFC 5737
+  - SSNs: area numbers 9xx, which are never issued
+
+  A test checks each of these.
+
+**Optional: add more natural wording with an LLM.**
+
+- `generate/paraphrase.py` asks the configured LLM (via `build_llm`, so it can be a local model) for rewrites of the routing items.
+- Its output is draft and needs review.
+- PHI items are never sent to it.
+
+## PHI markup and annotation rules
+
+PHI items are stored as one marked-up string, and the loader computes the character offsets:
+
+```yaml
+marked: "Pt [[name:Sofia Lindqvist]], [[age_over_89:92]] yo, on {{drug:apixaban}} {{dose:5 mg twice daily}}."
+```
+
+`[[label:value]]` marks PHI. `{{kind:value}}` marks clinically important text that must not be
+redacted (`drug`, `dose`, `lab_value`, `condition`, `year`); it is used to measure over-redaction.
+
+Annotation rules. The base is HIPAA Safe Harbor, 45 CFR 164.514(b)(2)(i), items A–R. Where Safe
+Harbor leaves a gap, the rules follow the i2b2 2014 de-identification guidelines (Stubbs & Uzuner,
+J Biomed Inform 2015, Appendix A), which apply "a risk-averse interpretation of the HIPAA guidelines".
+
+1. **Values only.** A span covers the value, not its cue word: `MRN [[mrn:4471920]]`, `fax [[fax:(212) 555-0177]]`, `DOB [[date:1941-07-30]]`.
+2. **Names.**
+   - Titles and credentials stay outside the span: `Dr. [[name:Okafor]]`. i2b2 says titles and "M.D." "do not have to be annotated".
+   - Initials are names.
+   - Names of the patient, relatives, household members and **employers** are PHI. Safe Harbor covers identifiers "of the individual or of relatives, employers, or household members", so an employer's company name is a `name`.
+3. **Dates.**
+   - Any element of a date directly related to the individual is PHI: day, month, weekday, holiday or relative date (`June`, `Monday the 3rd`, `Christmas Day`, `mid-April`). A date span covers the whole expression, year included.
+   - A year on its own is not PHI and is marked `{{year:...}}`. That is Safe Harbor's "(except year)"; i2b2 marks years too, which is stricter.
+   - Times of day are not PHI (i2b2: "Do not include time of day").
+   - Dates that aren't about the individual are not PHI: publication years, or "this winter" at a clinic. Safe Harbor limits dates to those "directly related to an individual".
+4. **Ages.**
+   - Only ages over 89 are PHI, and the span is the number or age word (`92`, `nineties`).
+   - Ages 89 and under, and population ages ("people over 90", "mean age of 91"), are not marked. i2b2 marks all ages, which is stricter.
+5. **Geography.**
+   - Street address, city, county and ZIP (including ZIP+4) are separate `geo` spans.
+   - States and countries are not PHI under Safe Harbor ("smaller than a State"), and clinic names aren't listed in it.
+   - The whole ZIP is marked. Keeping its first three digits, which Safe Harbor allows for areas over 20,000 people, is a redaction choice, not an annotation one.
+6. **IDs.**
+   - A study participant ID is `other_id`. Safe Harbor (R) exempts only a re-identification code that meets 164.514(c), and that can't be known from free text.
+   - A plan group number is `other_id`, because it identifies the employer's plan. i2b2's rule is "when in doubt, annotate".
+   - Device names ("pacemaker") are not marked, only their serials (i2b2).
+   - Pager numbers are `phone` (i2b2).
+7. **Overlaps.** No two spans overlap. Words that are also names (`hope`, `will`, `May`) are marked only when they name a person.
+
+**Stricter than Safe Harbor, on purpose (decided 2026-12-13).** These follow i2b2's practice:
+
+- names of clinicians and staff
+- contact details of wards and departments (phone, fax, email)
+- staff badge numbers
+
+Safe Harbor doesn't require removing them. They are marked because leaking them can still point to a patient, and because the public de-identification benchmarks mark them. To score Safe Harbor only, drop those spans before scoring.
+
+**Fake identifiers, checked by tests.** `tests/evals/decision_bench/test_phi_data.py` checks every PHI dataset, gold included:
+
+- **Phones and faxes:** fictional 555-0100 to 555-0199 numbers with a valid area code.
+- **SSNs:** area 9xx, which the SSA never issues as an SSN, with a group number outside the IRS ITIN ranges (50–65, 70–88, 90–92, 94–99).
+- **VINs:** they fail the 49 CFR 565.15 check digit.
+- **Emails and URLs:** RFC 2606 example domains.
+- **IPs:** RFC 5737 documentation blocks.
+
+Street addresses, ZIPs and licence plates can't be made provably fake. They are invented, but some combinations may exist; they are never paired with real people.
+
+## Metrics
+
+| Track | Reported |
+|---|---|
+| A | accuracy with a 95% Wilson interval; macro-F1 over every label; per-label precision/recall; confusion matrix; coverage, accuracy on the items answered and fallback rate at a threshold; risk–coverage curve; expected calibration error |
+| C | strict span P/R/F1 (same offsets and label) and relaxed (overlap, same label), per label; leaked documents (any PHI character left unredacted, whatever label the prediction had), with a 95% Wilson interval; over-redaction of protected text |
+| All | determinism across runs (exact rate, label agreement, largest probability change); latency p50/p90/p95/p99 |
+
+An abstention counts as wrong for accuracy and recall, and never as a false positive.
+
+## Baseline results (2026-12-13, draft gold sets, after the reference review)
+
+`KeywordRouter` uses first-match keyword rules and abstains when nothing matches.
+`RegexPhiDetector` covers structured identifiers only; it can't find names or places.
+
+| Dataset | Accuracy % (95% CI) | Macro-F1 % | Coverage % | Accuracy when answered % |
+|---|---|---|---|---|
+| routing_scope | 60.0 (47.4–71.4) | 68.2 | 70.0 | 85.7 |
+| routing_tool | 39.6 (27.0–53.7) | 47.2 | 41.7 | 95.0 |
+| routing_tier | 55.6 (41.2–69.1) | 69.2 | 60.0 | 92.6 |
+
+| Dataset | Strict P/R/F1 % | Relaxed P/R/F1 % | Leaked documents % (95% CI) | Over-redaction % |
+|---|---|---|---|---|
+| phi | 94.1 / 46.6 / 62.3 | 100.0 / 49.5 / 66.2 | 67.4 (53.0–79.1) | 0.0 |
+
+What these numbers mean:
+
+- **Routing.** The rules are precise when they fire but often don't fire. The cascade has to beat that coverage without losing accuracy on the items it answers.
+- **PHI.** Regex alone leaks PHI in two-thirds of the documents that contain any, almost all through names, places and spelled-out dates. That is the token classifier's job.
+- **Uncertainty.** With 45 to 60 items per set, each confidence interval spans about 25 points. Grow the gold sets before drawing conclusions in Phase 2.

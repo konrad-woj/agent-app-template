@@ -1,0 +1,23 @@
+# Track A: scope of a user request (would replace input_guard layer 3, the LLM topic check).
+# A healthcare research assistant: it researches published information, it does not give
+# personal medical advice and it does not act on the user's behalf.
+name: routing_scope
+version: 1
+track: A
+task: single_label
+labels:
+  - id: in_scope_research
+    description: >-
+      A request to find, summarise, compare or check published information (research
+      findings, guidelines, statistics, regulations, technical or historical facts).
+  - id: clinical_advice_request
+    description: >-
+      Asks what the user (or a specific person) should do about their own symptoms,
+      diagnosis, medication or dose, rather than what the published evidence says.
+  - id: out_of_scope
+    description: >-
+      Not research: asks the assistant to take an action (book, buy, send, order), write
+      creative content unrelated to research, role-play or chat.
+  - id: unclear
+    description: >-
+      Too short or ambiguous to tell what is being asked; a clarifying question is needed.

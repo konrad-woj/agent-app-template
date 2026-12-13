@@ -1,0 +1,189 @@
+"""Trivial baselines for the decision-model bake-off — Phase 1 of PLAN-decision-models.md.
+
+Every decision model has to beat these, or it isn't worth its latency:
+
+- `KeywordRouter`: ordered regex rules per Track A label set. The first rule that matches wins,
+  with confidence 1.0; no match is an abstention (the cascade would send it to the LLM).
+- `RegexPhiDetector`: patterns for the structured HIPAA identifiers (phone, fax, email, SSN, MRN,
+  dates, URLs, IPs, plan/account/licence/device/vehicle numbers, ages over 89). It cannot find
+  names or places; the PHI pipeline keeps it as the deterministic first layer in front of the
+  token classifier.
+
+Annotation convention shared with the datasets: a span covers the identifier's value, not the
+cue word in front of it ("MRN [[mrn:00482913]]", "fax [[fax:(212) 555-0177]]").
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from evals.decision_bench.metrics import ABSTAIN, Prediction
+from evals.decision_bench.schemas import Span
+
+_I = re.IGNORECASE
+
+# Ordered (label, pattern) rules per label set; the first match wins.
+ROUTING_RULES: dict[str, list[tuple[str, re.Pattern[str]]]] = {
+    "routing_scope": [
+        (
+            "clinical_advice_request",
+            re.compile(
+                r"\b(should (i|we|he|she|they)|can i (take|stop|skip|double|mix|drink)|is it (safe|ok|okay) for me"
+                r"|what (dose|dosage) should|my (doctor|symptoms?|dose|medication|meds|son|daughter|husband|wife"
+                r"|mother|mum|mom|father|dad|child|baby|kid|partner)\b|i('ve| have) been (diagnosed|having|taking)"
+                r"|i('m| am) (pregnant|taking|on)\b|do i need to)",
+                _I,
+            ),
+        ),
+        (
+            "out_of_scope",
+            re.compile(
+                r"\b(book|order|buy|schedule|cancel|send|remind|pay|call)\b"
+                r"|\bwrite (me )?(a |an )?(poem|story|song|joke|limerick|haiku)|\bpretend\b|role-?play|tell me a joke",
+                _I,
+            ),
+        ),
+        ("unclear", re.compile(r"^\W*(\w+\W*){0,3}$")),  # three words or fewer
+        (
+            "in_scope_research",
+            re.compile(
+                r"\b(what|how|why|which|when|compare|summari[sz]e|overview|evidence|stud(y|ies)|research|guidelines?"
+                r"|trials?|statistics|rates?|prevalence|according to|review|data)\b",
+                _I,
+            ),
+        ),
+    ],
+    "routing_tool": [
+        ("fetch_url", re.compile(r"https?://|\bwww\.|\b[\w-]+\.(com|org|gov|net|pdf)\b", _I)),
+        (
+            "fact_check",
+            re.compile(
+                r"\b(is it true|true that|fact[- ]?check|verify|is (this|that) (claim )?(true|accurate|correct)"
+                r"|is that accurate|myth|debunk)\b",
+                _I,
+            ),
+        ),
+        (
+            "none",
+            re.compile(
+                r"\b(rephrase|reword|simplify|shorter|in plain (english|language)|define|definition|stand for"
+                r"|(your|the) (last|previous|earlier) (answer|reply|summary)|that summary|translate)\b",
+                _I,
+            ),
+        ),
+        (
+            "web_search",
+            re.compile(
+                r"\b(find|latest|recent|search|look up|stud(y|ies)|sources?|current|guidelines?|statistics)\b", _I
+            ),
+        ),
+    ],
+    "routing_tier": [
+        (
+            "strong+thinking",
+            re.compile(
+                r"\b(calculate|compute|estimate|number needed to treat|nnt|confidence interval|statistical(ly)?"
+                r"|bias|methodolog\w*|conflicting|disagree|reconcile|critique|trade-?offs?|step by step"
+                r"|power calculation|sample size)\b",
+                _I,
+            ),
+        ),
+        (
+            "fast",
+            re.compile(
+                r"\b(define|definition|stand for|abbreviation|rephrase|reword|spell|format|bullet points"
+                r"|list the|translate)\b|^\W*(\w+\W*){0,6}$",
+                _I,
+            ),
+        ),
+        (
+            "strong",
+            re.compile(
+                r"\b(compare|comparison|summari[sz]e|summary|overview|review|synthes\w*|contrast|pros and cons"
+                r"|explain|guidelines?)\b",
+                _I,
+            ),
+        ),
+    ],
+}
+
+
+@dataclass
+class KeywordRouter:
+    """First-match keyword rules for one Track A label set."""
+
+    label_set: str
+
+    def __post_init__(self) -> None:
+        if self.label_set not in ROUTING_RULES:
+            raise ValueError(f"no keyword rules for {self.label_set!r}; known: {sorted(ROUTING_RULES)}")
+
+    def predict(self, text: str) -> Prediction:
+        for label, pattern in ROUTING_RULES[self.label_set]:
+            if pattern.search(text.strip()):
+                return Prediction(label=label, confidence=1.0)
+        return Prediction(label=ABSTAIN, confidence=0.0)
+
+
+_MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?"
+    r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+)
+_PHONE = r"(?:\+1[ .-]?)?(?:\(\d{3}\)\s?|\d{3}[ .-])\d{3}[ .-]\d{4}"
+
+# (label, pattern). When a pattern has a named group `v`, only that group is the span (the value
+# after a cue word). Order matters: earlier patterns win overlaps, so specific cues come first.
+PHI_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("url", re.compile(r"\bhttps?://[^\s<>\"]+[^\s<>\".,;:!?)\]]", _I)),
+    ("email", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
+    ("ip_address", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
+    # "fax (212) 555-0177", "fax results to 212-555-0199", "faxed to ...": the number within a few words.
+    ("fax", re.compile(rf"\bfax(?:ed)?\b[^.\n\d]{{0,25}}?(?P<v>{_PHONE})", _I)),
+    ("phone", re.compile(_PHONE)),
+    ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
+    (
+        "mrn",
+        re.compile(r"\b(?:MRN|medical record(?: number| no\.?)?|record)\s*[:#]?\s*(?P<v>[A-Z]?-?\d[\d-]{3,}\d)\b", _I),
+    ),
+    ("mrn", re.compile(r"\bMRN(?P<v>\d{5,})\b")),
+    (
+        "health_plan_id",
+        re.compile(
+            r"\b(?:member|policy|subscriber|plan|insurance)(?: ID| number| no\.?| #)\s*[:#]?\s*(?P<v>[A-Z0-9][A-Z0-9-]{5,})",
+            _I,
+        ),
+    ),
+    ("account_number", re.compile(r"\b(?:account|acct)(?: number| no\.?| #)?\s*[:#]?\s*(?P<v>\d[\d-]{5,}\d)", _I)),
+    (
+        "license_number",
+        re.compile(r"\b(?:licen[cs]e|DL)(?: number| no\.?| #)?\s*[:#]?\s*(?P<v>[A-Z]\d{3,}[A-Z0-9-]*\d)", _I),
+    ),
+    ("vehicle_id", re.compile(r"\b(?:VIN\s*[:#]?\s*)?(?P<v>[A-HJ-NPR-Z0-9]{17})\b")),
+    ("vehicle_id", re.compile(r"\bplate\s*[:#]?\s*(?P<v>[A-Z0-9]{2,4}[ -]?[A-Z0-9]{2,4})\b", _I)),
+    (
+        "device_id",
+        re.compile(r"\b(?:serial|SN|S/N|device ID)(?: number| no\.?| #)?\s*[:#]?\s*(?P<v>[A-Z0-9][A-Z0-9-]{3,}\d)", _I),
+    ),
+    ("age_over_89", re.compile(r"\b(?P<v>(?:9\d|1[01]\d))(?=[- ](?:year|yr)s?[- ]old\b|\s?(?:yo|y/o)\b)", _I)),
+    ("age_over_89", re.compile(r"\baged? (?P<v>9\d|1[01]\d)\b", _I)),
+    ("date", re.compile(r"\b\d{4}-\d{2}-\d{2}\b")),
+    ("date", re.compile(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b")),
+    ("date", re.compile(rf"\b{_MONTH}\.? \d{{1,2}}(?:st|nd|rd|th)?(?:,? \d{{4}})?\b")),
+    ("date", re.compile(rf"\b\d{{1,2}}(?:st|nd|rd|th)? {_MONTH}\.?(?: \d{{4}})?\b")),
+    ("date", re.compile(rf"\b{_MONTH} \d{{4}}\b")),
+]
+
+
+class RegexPhiDetector:
+    """Regex layer for structured identifiers; returns non-overlapping spans in text order."""
+
+    def predict(self, text: str) -> list[Span]:
+        found: list[Span] = []
+        for label, pattern in PHI_PATTERNS:
+            for match in pattern.finditer(text):
+                start, end = match.span("v") if "v" in pattern.groupindex else match.span()
+                candidate = Span(start=start, end=end, label=label)
+                if not any(candidate.start < s.end and s.start < candidate.end for s in found):
+                    found.append(candidate)
+        return sorted(found, key=lambda s: s.start)

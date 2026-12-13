@@ -1,0 +1,16 @@
+# Decision-model bake-off, Phase 1 — rule baselines on the draft gold sets (see
+# PLAN-decision-models.md and evals/decision_bench/README.md).
+#
+# Usage:
+#   uv run python evals/run.py decision_baseline
+#
+# No LLM, model download, app server or Postgres needed. Swap in the *.synthetic.yaml files
+# to score the template data instead of the gold sets.
+
+type: decision_bench
+baseline: rules
+datasets:
+  - routing_scope.gold.yaml
+  - routing_tool.gold.yaml
+  - routing_tier.gold.yaml
+  - phi.gold.yaml

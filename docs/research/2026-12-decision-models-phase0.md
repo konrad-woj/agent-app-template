@@ -124,7 +124,7 @@ against five variations:
 
 A decision is accepted when the gate passes; otherwise the request falls back to the LLM. Fit each
 threshold τ (and the temperature T, where listed) on the Phase 1 calibration split, separately per track
-and per language.
+(English only; the app has no other language).
 
 | Model | Gate |
 |---|---|

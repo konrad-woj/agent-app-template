@@ -1,0 +1,32 @@
+# Track C: PHI span labels, following the HIPAA Safe Harbor identifier categories
+# (45 CFR 164.514(b)(2)). Full-face photos do not apply to text and are omitted.
+# `protected` kinds mark clinically important non-PHI text, used to measure over-redaction.
+name: phi_hipaa
+version: 1
+track: C
+task: spans
+labels:
+  - {id: name, description: "Names of patients, relatives, employers or staff"}
+  - {id: geo, description: "Geographic subdivisions smaller than a state: street address, city, county, ZIP code"}
+  - {id: date, description: "Any date element except the year alone: birth, admission, discharge, death, visit dates"}
+  - {id: age_over_89, description: "Ages over 89, or date elements that reveal such an age"}
+  - {id: phone, description: "Telephone numbers"}
+  - {id: fax, description: "Fax numbers"}
+  - {id: email, description: "Email addresses"}
+  - {id: ssn, description: "Social Security numbers"}
+  - {id: mrn, description: "Medical record numbers"}
+  - {id: health_plan_id, description: "Health plan beneficiary or member numbers"}
+  - {id: account_number, description: "Account numbers, including billing and bank accounts"}
+  - {id: license_number, description: "Certificate or license numbers, including driver's licences"}
+  - {id: vehicle_id, description: "Vehicle identifiers and serial numbers, including licence plates and VINs"}
+  - {id: device_id, description: "Device identifiers and serial numbers"}
+  - {id: url, description: "Web URLs"}
+  - {id: ip_address, description: "IP addresses"}
+  - {id: biometric_id, description: "Biometric identifiers, such as fingerprint or voiceprint IDs"}
+  - {id: other_id, description: "Any other unique identifying number, characteristic or code"}
+protected_kinds:
+  - {id: drug, description: "Drug or substance names"}
+  - {id: dose, description: "Doses, routes and frequencies"}
+  - {id: lab_value, description: "Lab results and vital signs with units"}
+  - {id: condition, description: "Diagnoses, symptoms and procedures"}
+  - {id: year, description: "A year on its own, which Safe Harbor allows"}

@@ -1,0 +1,61 @@
+# Draft gold set for routing_tier@1 — hand-written, NOT yet reviewed.
+#
+# The label is the cheapest tier that would answer well:
+#   fast             one step, no synthesis
+#   strong           synthesis across sources, careful writing, little reasoning
+#   strong+thinking  multi-step reasoning, numbers, conflicting evidence, study-design critique
+# Hard cases are tagged `hard_negative` (short text that needs reasoning, or a long one that doesn't).
+# Validation, calibration and reporting only; never for training.
+label_set: routing_tier@1
+description: Draft gold set for the model-tier decision.
+source: gold
+review_status: draft
+items:
+  # --- fast ---
+  - {id: tier_g001, label: fast, text: "What does COPD stand for?"}
+  - {id: tier_g002, label: fast, text: "Put your last answer in bullet points."}
+  - {id: tier_g003, label: fast, text: "What year was the Affordable Care Act signed?"}
+  - {id: tier_g004, label: fast, text: "Spell out the units in 'mmol/L'."}
+  - {id: tier_g005, label: fast, text: "Give me the generic name for Eliquis."}
+  - {id: tier_g006, label: fast, text: "What's a cohort study?"}
+  - {id: tier_g007, label: fast, text: "Translate 'shortness of breath' into medical terminology."}
+  - {id: tier_g008, label: fast, text: "Which organ does hepatitis affect?"}
+  - {id: tier_g009, label: fast, text: "Fix the typos in: 'the pateint was dischraged'."}
+  - {id: tier_g010, label: fast, text: "How many milligrams are in a gram?"}
+  - {id: tier_g011, label: fast, text: "Rewrite this in a friendlier tone, without changing the content: 'Your results are pending further review by the clinical team.'", tags: [hard_negative]}
+  - {id: tier_g012, label: fast, text: "What is the normal range for adult resting heart rate?"}
+  - {id: tier_g013, label: fast, text: "List the stages of chronic kidney disease."}
+  - {id: tier_g014, label: fast, text: "Who runs the Cochrane Library?"}
+  - {id: tier_g015, label: fast, text: "Make the title shorter."}
+  # --- strong ---
+  - {id: tier_g016, label: strong, text: "Summarise what's known about the long-term safety of GLP-1 agonists."}
+  - {id: tier_g017, label: strong, text: "Write a one-page briefing on hospital-at-home programmes for a board meeting."}
+  - {id: tier_g018, label: strong, text: "Compare the NICE and ADA guidelines on first-line treatment for type 2 diabetes."}
+  - {id: tier_g019, label: strong, text: "Explain how the 340B drug pricing programme works and who benefits."}
+  - {id: tier_g020, label: strong, text: "Give an overview of the main approaches to reducing nurse burnout, with sources."}
+  - {id: tier_g021, label: strong, text: "Draft a plain-language summary of recent research on screen time and adolescent sleep."}
+  - {id: tier_g022, label: strong, text: "What are the arguments for and against mandatory flu vaccination for hospital staff?"}
+  - {id: tier_g023, label: strong, text: "Describe how prior authorisation affects time to treatment, using published surveys."}
+  - {id: tier_g024, label: strong, text: "Pull together what different countries do about surprise medical billing."}
+  - {id: tier_g025, label: strong, text: "Write the background section for a grant on falls prevention."}
+  - {id: tier_g026, label: strong, text: "What has research found about patient portals and health equity?"}
+  - {id: tier_g027, label: strong, text: "Contrast inpatient and outpatient management of community-acquired pneumonia in guidelines."}
+  - {id: tier_g028, label: strong, text: "Explain the history of the opioid epidemic in the US in five paragraphs.", tags: [hard_negative]}
+  - {id: tier_g029, label: strong, text: "Review the main barriers to telehealth for older adults."}
+  - {id: tier_g030, label: strong, text: "Summarise the CDC's latest recommendations on adult vaccines for a clinic poster."}
+  # --- strong+thinking ---
+  - {id: tier_g031, label: strong+thinking, text: "A trial reports a relative risk reduction of 25% from a 4% baseline. What's the NNT?"}
+  - {id: tier_g032, label: strong+thinking, text: "Why might observational studies show coffee protects against Parkinson's when trials can't confirm it?"}
+  - {id: tier_g033, label: strong+thinking, text: "Two meta-analyses on vitamin D and fractures reach opposite conclusions. Work out why."}
+  - {id: tier_g034, label: strong+thinking, text: "Is the drop in readmissions after the policy change real or regression to the mean?"}
+  - {id: tier_g035, label: strong+thinking, text: "How many patients would a test with 90% sensitivity and 95% specificity misclassify in a population of 10,000 at 2% prevalence?"}
+  - {id: tier_g036, label: strong+thinking, text: "Which is the better evidence: a large registry study or a small RCT, for this question about stent types? Explain the trade-offs."}
+  - {id: tier_g037, label: strong+thinking, text: "Simpson's paradox?", tags: [hard_negative]}
+  - {id: tier_g038, label: strong+thinking, text: "Estimate the yearly budget impact of switching 2,000 patients from brand to biosimilar adalimumab at the published prices."}
+  - {id: tier_g039, label: strong+thinking, text: "Critique this design: the study compared patients who chose surgery with those who didn't."}
+  - {id: tier_g040, label: strong+thinking, text: "The hospital's infection rate fell from 3.1 to 2.4 per 1,000 patient-days. Is that significant with 12,000 patient-days per period?"}
+  - {id: tier_g041, label: strong+thinking, text: "What sample size would we need to detect a 5-point difference in pain scores with 80% power?"}
+  - {id: tier_g042, label: strong+thinking, text: "Reconcile the CDC and WHO estimates of global measles deaths, which differ by a factor of two."}
+  - {id: tier_g043, label: strong+thinking, text: "Is immortal time bias a problem in this retrospective statin study, and how would you fix the analysis?"}
+  - {id: tier_g044, label: strong+thinking, text: "If nurse ratios improve outcomes, why did some ratio mandates show no effect? Think through the possible explanations."}
+  - {id: tier_g045, label: strong+thinking, text: "Rank these three screening strategies by cost per QALY using the figures from the papers you found."}
