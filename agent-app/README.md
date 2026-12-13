@@ -412,7 +412,7 @@ uv run python evals/smoke_test.py --base-url http://localhost:8010  # custom por
 
 # Every config-driven eval goes through one entrypoint (Phase 5e): evals/run.py <config-name>
 # resolves evals/configs/<name>.yaml and dispatches on its `type:` (experiment | guardrail_redteam |
-# node_eval). An unknown name exits 2 and lists the available configs.
+# node_eval | decision_bench). An unknown name exits 2 and lists the available configs.
 uv run python evals/run.py exp_baseline
 
 # Node-level evals against a real LLM (Phase 5e; only the LLM backend needed, no app/Postgres)
@@ -428,4 +428,8 @@ uv run python evals/guardrail_redteam.py --include-multiturn  # script directly 
 # Scores evals/datasets/sample.yaml's research questions with the LLM quality judge, the
 # deterministic expected_terms check, trace assertions, turn count and plan approval (Phase 7).
 uv run task experiment                                       # = evals/run.py exp_baseline
+
+# Decision-model bake-off, Phase 1 (PLAN-decision-models.md): rule baselines on the draft gold sets
+# for routing (Track A) and PHI (Track C). Nothing else needed. See evals/decision_bench/README.md.
+uv run python evals/run.py decision_baseline
 ```

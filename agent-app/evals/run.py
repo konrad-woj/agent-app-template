@@ -8,6 +8,7 @@ picks the runner:
     experiment         evals/run_experiment.py   HTTP-driven end-to-end experiment
     guardrail_redteam  evals/guardrail_redteam.py categorized guard attack suite
     node_eval          evals/node_eval.py         per-node quality checks vs a real LLM
+    decision_bench     evals/decision_bench/run.py decision-model baselines on gold sets
 
 Every runner exposes `load_config(path)` and `run_from_config(path) -> int` and
 is imported only when selected, so a config for one runner never needs the
@@ -37,6 +38,7 @@ RUNNERS: dict[str, str] = {
     "experiment": "evals.run_experiment",
     "guardrail_redteam": "evals.guardrail_redteam",
     "node_eval": "evals.node_eval",
+    "decision_bench": "evals.decision_bench.run",
 }
 
 

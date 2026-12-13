@@ -1,0 +1,15 @@
+# Track A: which tool the researcher should call first (before the ReAct loop).
+# Tool ids match the MCP server's tools (app/mcp).
+name: routing_tool
+version: 1
+track: A
+task: single_label
+labels:
+  - id: web_search
+    description: The request needs sources found first; no URL is given and no single claim is to be checked.
+  - id: fetch_url
+    description: The request names a specific URL or document link to read, summarise or extract from.
+  - id: fact_check
+    description: The request asks whether one specific stated claim is true, false or supported.
+  - id: none
+    description: Answerable from the conversation or general knowledge without any tool (definitions, rephrasing, follow-ups on earlier answers).

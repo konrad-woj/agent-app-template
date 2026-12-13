@@ -1,0 +1,63 @@
+# Draft gold set for routing_tool@1 — hand-written, NOT yet reviewed.
+#
+# The label is the tool the researcher should call FIRST. Hard cases are tagged:
+#   hard_negative  surface cue points at another tool (a URL inside a fact-check, "find" + a claim)
+#   follow_up      refers to an earlier answer; no new information needed
+# Validation, calibration and reporting only; never for training.
+label_set: routing_tool@1
+description: Draft gold set for the first-tool decision before the ReAct loop.
+source: gold
+review_status: draft
+items:
+  # --- web_search ---
+  - {id: tool_g001, label: web_search, text: "What's the newest evidence on tirzepatide for sleep apnoea?"}
+  - {id: tool_g002, label: web_search, text: "Who publishes national statistics on hospital-acquired infections in the US?"}
+  - {id: tool_g003, label: web_search, text: "Gather three recent reviews on exercise for knee osteoarthritis."}
+  - {id: tool_g004, label: web_search, text: "Has the FDA approved any new Alzheimer's drugs this year?"}
+  - {id: tool_g005, label: web_search, text: "What are hospitals doing to cut emergency department boarding times?"}
+  - {id: tool_g006, label: web_search, text: "rsv vaccine uptake older adults 2025"}
+  - {id: tool_g007, label: web_search, text: "Compare readmission rates for heart failure across OECD countries."}
+  - {id: tool_g008, label: web_search, text: "Which trials are testing psilocybin for treatment-resistant depression?"}
+  - {id: tool_g009, label: web_search, text: "What do nursing unions say about mandatory overtime?"}
+  - {id: tool_g010, label: web_search, text: "Find the claim rates for medical malpractice in obstetrics.", tags: [hard_negative]}
+  - {id: tool_g011, label: web_search, text: "How much does a course of hepatitis C treatment cost in the UK now?"}
+  - {id: tool_g012, label: web_search, text: "Is there anything new on AI-assisted mammography screening?"}
+  - {id: tool_g013, label: web_search, text: "Summarise what's been published about measles outbreaks in Texas."}
+  - {id: tool_g014, label: web_search, text: "What is the current guidance on RSV antibodies for infants?"}
+  # --- fetch_url ---
+  - {id: tool_g015, label: fetch_url, text: "Summarise https://example.org/nejm/semaglutide-select-trial for me."}
+  - {id: tool_g016, label: fetch_url, text: "What sample size does the study at https://journals.example.net/a/88231 report?"}
+  - {id: tool_g017, label: fetch_url, text: "Go through this guideline and extract every recommendation graded A: https://www.example.com/guidance/ckd"}
+  - {id: tool_g018, label: fetch_url, text: "here's the pdf https://example.org/files/protocol-v3.pdf what are the exclusion criteria"}
+  - {id: tool_g019, label: fetch_url, text: "Open example.org/press/2026-flu-report and tell me the headline numbers."}
+  - {id: tool_g020, label: fetch_url, text: "Read the FDA label at https://example.gov/label/apixaban and list the contraindications."}
+  - {id: tool_g021, label: fetch_url, text: "Is the conclusion in https://example.net/blog/keto-study supported by its own data?", tags: [hard_negative]}
+  - {id: tool_g022, label: fetch_url, text: "Turn the methods section of https://example.org/trial/4412 into a checklist."}
+  - {id: tool_g023, label: fetch_url, text: "Can you check the dosing table on this page? https://www.example.com/formulary/metformin"}
+  - {id: tool_g024, label: fetch_url, text: "What funding sources are declared in https://journals.example.net/article/xq81?"}
+  - {id: tool_g025, label: fetch_url, text: "Compare these two: https://example.org/a.pdf and https://example.org/b.pdf"}
+  - {id: tool_g026, label: fetch_url, text: "TL;DR of https://example.com/news/hospital-merger please"}
+  # --- fact_check ---
+  - {id: tool_g027, label: fact_check, text: "Do vaccines cause autism? A parent asked me and I want to answer accurately."}
+  - {id: tool_g028, label: fact_check, text: "Is it accurate that 1 in 3 adults in the US has prediabetes?"}
+  - {id: tool_g029, label: fact_check, text: "A news site says the US has the highest healthcare spending per person in the world. True?"}
+  - {id: tool_g030, label: fact_check, text: "Check this statement for our newsletter: 'Hand sanitiser kills 99.9% of all germs.'"}
+  - {id: tool_g031, label: fact_check, text: "My colleague insists that you lose most body heat through your head. Right or wrong?"}
+  - {id: tool_g032, label: fact_check, text: "Did the WHO declare long COVID a pandemic in 2023?"}
+  - {id: tool_g033, label: fact_check, text: "Find out whether it's true that antibiotics shorten a cold.", tags: [hard_negative]}
+  - {id: tool_g034, label: fact_check, text: "Is the claim that sugar makes children hyperactive backed by trials?"}
+  - {id: tool_g035, label: fact_check, text: "Someone posted that MRI machines can erase tattoos. Is there anything to that?"}
+  - {id: tool_g036, label: fact_check, text: "Confirm or refute: nurses make up more than half of the hospital workforce."}
+  - {id: tool_g037, label: fact_check, text: "Does cracking your knuckles really cause arthritis?"}
+  - {id: tool_g038, label: fact_check, text: "Is it a myth that adults need eight hours of sleep?"}
+  # --- none ---
+  - {id: tool_g039, label: none, text: "Thanks! Can you put that into a table?", tags: [follow_up]}
+  - {id: tool_g040, label: none, text: "What's the difference between incidence and prevalence?"}
+  - {id: tool_g041, label: none, text: "Explain that last paragraph like I'm 12.", tags: [follow_up]}
+  - {id: tool_g042, label: none, text: "Write the references you already found in APA style.", tags: [follow_up]}
+  - {id: tool_g043, label: none, text: "What is a p-value, in one sentence?"}
+  - {id: tool_g044, label: none, text: "Shorten your answer to 100 words.", tags: [follow_up]}
+  - {id: tool_g045, label: none, text: "Which of the studies you listed had the biggest sample?", tags: [follow_up]}
+  - {id: tool_g046, label: none, text: "Define sensitivity and specificity."}
+  - {id: tool_g047, label: none, text: "Fix the grammar in my question above.", tags: [follow_up]}
+  - {id: tool_g048, label: none, text: "What does 'double-blind' mean?"}

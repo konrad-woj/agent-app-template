@@ -1,0 +1,12 @@
+# Track A: model tier for answering a request (maps to NodeLLMConfig in Phase 4).
+name: routing_tier
+version: 1
+track: A
+task: single_label
+labels:
+  - id: fast
+    description: Short lookup, definition, rewording or formatting; one step, no synthesis.
+  - id: strong
+    description: Multi-source synthesis, comparison or summary that needs careful writing but little reasoning.
+  - id: strong+thinking
+    description: Multi-step reasoning, quantitative work, conflicting evidence or study-design critique.

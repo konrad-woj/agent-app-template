@@ -60,7 +60,7 @@ What changed in this plan as a result:
 | Routing adds **OpenDecision-Small (70.6M)** and **Bosun v3.1 0.6B** as candidates | OpenDecision-Small's card reports higher macro-F1 than GLiNER2.5-small and Decide on its suite at a fraction of the size; Bosun v3.1 tops the vendor's own DecisionBench |
 | Routing adds a **fine-tuned plain encoder classifier** (DeBERTa-v3-small/xsmall) as a control | A controlled comparison found a fine-tuned DeBERTa-v3-large beat decision models on every labeled task but one (0.953 vs 0.913 for Jev) |
 | PHI primary pipeline becomes **regex + OpenMed-PII-SuperClinical token classifier**; GLiNER2.5 and Vela become comparators | Span-level PHI is a token-classification job; OpenMed ships Small-44M (141M in total) and Large-434M Apache-2.0 clinical PII models, plus a German Small |
-| Confidence gate requires **temperature scaling** and **per-language coverage checks** | OpenDecision-Small's card says probabilities are overconfident without temperature scaling; DecisionPivot shows ranking ≠ correctness; one paper shows a single threshold gives unequal coverage across languages (the repo targets German as well as English) |
+| Confidence gate requires **temperature scaling** | OpenDecision-Small's card says probabilities are overconfident without temperature scaling; DecisionPivot shows ranking ≠ correctness. The app is English-only; one paper shows a single threshold gives unequal coverage across languages, so per-language checks are needed only if another language is added |
 | Fallback-rate expectations raised | Jev-as-a-Judge (accept/escalate cascade) escalated 23–74% depending on version and threshold, and judges were confidently wrong on reference-free prose |
 | GLiFormer demoted to optional | 547 ms CPU (vendor) and no compelling new evidence |
 | Decision 3.0 (vLLM-SR) not added | Multimodal, mostly GPU-oriented, needs a newer vLLM; smallest size ~0.6B |
@@ -82,7 +82,7 @@ request ─► cache lookup (hash(text) + label-set version + model version)
 
 **Design rules**
 1. **One interface, three tracks.** A `DecisionClient` protocol (`classify`, `extract_spans`) with a result type carrying `label`, `confidence`, `abstained`, `spans`, `model_version`, `label_set_version`. Concrete clients wrap each candidate model; tests inject a mock, mirroring `GLiGuardClient` (lazy `load()`, no import-time side effects).
-2. **Confidence gate per track, per label and per language**, not a global threshold. Raw scores are **temperature-scaled** (or isotonic-calibrated) on held-out data first, then thresholds are set on the gold set to hit a target (see below), stored in config, and versioned. Never select thresholds on the evaluation set itself — that gives an optimistic bound, not a calibrated gate.
+2. **Confidence gate per track and per label**, not a global threshold (and per language, if another language is ever added). Raw scores are **temperature-scaled** (or isotonic-calibrated) on held-out data first, then thresholds are set on the gold set to hit a target (see below), stored in config, and versioned. Never select thresholds on the evaluation set itself — that gives an optimistic bound, not a calibrated gate.
 3. **What "confidence" means must be verified per model in Phase 0.** Vela exposes probabilities for choice/score questions. The Decide model card (as relayed by third parties) documents a label string or labels above `cls_threshold` but *not* a full probability vector — if so, abstention = "no label above threshold" or a margin we compute ourselves. Do not assume; test. *Phase 0 confirmed it: the GLiNER2 models return only the top label's confidence. The gate per model is fixed in the [Phase 0 results](../docs/research/2026-12-decision-models-phase0.md).*
 4. **Fallback is asymmetric by track.**
    - Routing: fall back to the existing LLM prompt (today's topic check).
@@ -183,7 +183,7 @@ The LLM judge stays for open-ended rubric scoring and for every low-confidence c
 
 **Evaluation:** span-level (strict and relaxed) precision/recall/F1 **per HIPAA category**, recall first; leakage rate = fraction of documents with ≥1 missed identifier; over-redaction rate on clinically important non-PHI tokens (drug names, doses, lab values); latency at concurrency levels. Primary acceptance criterion is recall per category, not average F1.
 
-**Data (cold start):** synthetic clinical notes and chat-style queries generated with fake identifiers (including adversarial formats: names that are common words, partial dates, MRNs embedded in sentences, mixed languages), plus a clinician-reviewed gold set. No real PHI enters the repo or any hosted service.
+**Data (cold start):** synthetic clinical notes and chat-style queries generated with fake identifiers (including adversarial formats: names that are common words, partial dates, MRNs embedded in sentences), plus a clinician-reviewed gold set. No real PHI enters the repo or any hosted service.
 
 ## Candidate Models
 
@@ -213,7 +213,7 @@ All vendor-reported figures above are unverified until reproduced in Phase 2.
 4. **Train a plain classifier head** (DeBERTa-v3-small/xsmall) on the same synthetic data for Track A as the control every decision model must beat.
 5. **Train LoRA adapters** (GLiNER2 recipe: `use_lora=True`, r=8, alpha=16; early stopping on validation) per track on Decide / GLiNER2.5 base, Vela 0.3B, OpenDecision-Small and Bosun 0.6B where fine-tuning is supported (Bosun is itself a Qwen3 LoRA). Adapters are 2–10 MB and hot-swappable. Phase 0 found no user fine-tuning recipe for Vela or Bosun (Vela's `TRAINING.md` only describes how it was trained).
 6. **Fine-tune the PHI token classifier** (OpenMed 44M) on synthetic clinical notes with HIPAA-mapped labels if zero-shot recall misses the gate.
-7. **Calibrate the gate:** pick thresholds on the gold set (per label) for a target selective precision (routing/evals) or target recall (PHI); report the resulting fallback rate. Temperature-scale first. Re-check calibration after any quantization or adapter change, and per language.
+7. **Calibrate the gate:** pick thresholds on the gold set (per label) for a target selective precision (routing/evals) or target recall (PHI); report the resulting fallback rate. Temperature-scale first. Re-check calibration after any quantization or adapter change.
 8. **Close the loop:** fallback cases → review queue → clinician-reviewed → next training round.
 
 ## Bake-Off Design
@@ -237,7 +237,7 @@ evals/decision_bench/
 - Routing/evals: cascade accuracy within 2 points of LLM-only on the gold set at ≤ 50% fallback rate; p95 end-to-end decision latency ≤ 200 ms at concurrency 25 on the demo machine.
 - PHI: per-category recall ≥ the best control and ≥ 0.95 on structured IDs and names (target; revise with clinicians); leakage rate reported with confidence intervals.
 - Determinism (revised after Phase 0): bit-exact outputs across 100 repeats and under concurrency at a pinned thread count; identical labels and probabilities within 1e-3 across thread counts {1, 2, 4, 8} and batch compositions; identical labels across option orderings. Bit-exact output across thread counts and batches is not achievable for Decide, OpenDecision, Bosun or any batched path.
-- Calibration: expected calibration error reported per track and language after temperature scaling; accepted-set accuracy holds within 2 points across English and German.
+- Calibration: expected calibration error reported per track after temperature scaling (English only; the app has no other language).
 - Every decision-model candidate must beat the fine-tuned DeBERTa control on Track A, or the control wins.
 
 ## Phases
@@ -252,6 +252,7 @@ evals/decision_bench/
 ### Phase 1 — Datasets and metrics
 - Label schemas, synthetic generators, first gold sets per track; `metrics.py` with tests.
 - **Done when:** each track has a validated dataset and reproducible metrics on a trivial baseline (regex / LLM-only).
+- **Status (2026-12-13): done for Tracks A and C; Track B next.** The harness is in [`evals/decision_bench/README.md`](evals/decision_bench/README.md): versioned label sets, seeded generators, draft gold sets (203 items, not yet reviewed), metrics and rule baselines; `uv run python evals/run.py decision_baseline`. Before Phase 2: review the gold sets (clinician review for PHI) and grow them, since 45–60 items give confidence intervals about 25 points wide.
 
 ### Phase 2 — Zero-shot bake-off
 - Run the matrix zero-shot; serving variants S1–S3; produce the report.
@@ -286,7 +287,7 @@ evals/decision_bench/
 - **Synthetic data may not reflect real clinical text.** Gold sets must be clinician-reviewed; real-note validation (de-identified, approved) is a later step outside this plan.
 - **Encoder context limits** for eval checks on long answers; encoder decision checkpoints can collapse once option text exceeds the input budget.
 - **Confident-but-wrong failures.** Calibration can look fine on average while failing on specific input types (contrast pairs, reference-free prose). Mitigation: contrast-pair tests, per-slice calibration, fail-closed PHI.
-- **Unequal coverage across languages** under one threshold; per-language thresholds.
+- **Unequal coverage across languages** under one threshold: not a risk while the app is English-only; per-language thresholds if that changes.
 - **Noisy secondary sources.** The 2026 decision-model space has many look-alike names and aggregator pages with conflicting numbers; pin exact Hugging Face repo IDs and revisions.
 - **Licenses and model naming** across vLLM-SR docs (Vela / Decision 2.0 / Kai–Vega) are inconsistent; pin exact artifact names and revisions in the harness.
 - **Open:** acceptable fallback rate and latency budget per track; who provides clinician review and how much; whether `input_guard` should keep GLiGuard for harm categories alongside a new scope router.

@@ -41,6 +41,7 @@ class TestResolve:
             "exp_baseline": "experiment",
             "guardrail_redteam": "guardrail_redteam",
             "node_eval": "node_eval",
+            "decision_baseline": "decision_bench",
         }
 
 
@@ -51,6 +52,7 @@ class TestDispatch:
             ("exp_baseline", "evals.run_experiment"),
             ("guardrail_redteam", "evals.guardrail_redteam"),
             ("node_eval", "evals.node_eval"),
+            ("decision_baseline", "evals.decision_bench.run"),
         ],
     )
     def test_dispatches_to_the_matching_runner(self, name: str, module: str) -> None:
