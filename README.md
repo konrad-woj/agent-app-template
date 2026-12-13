@@ -25,3 +25,4 @@ The repo is a monorepo with three packages:
 
 - [ADR 0001 — Model access and routing](docs/adr/0001-model-access-and-routing.md) (vLLM Semantic Router, vllm-metal, LiteLLM)
 - [Research notes: LLM routing, local serving and agent best practices (Dec 2026)](docs/research/2026-12-llm-routing-and-agent-best-practices.md)
+- [Decision models: Phase 0 results (Dec 2026)](docs/research/2026-12-decision-models-phase0.md) (model facts, CPU latency, determinism, confidence gates)

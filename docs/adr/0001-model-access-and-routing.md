@@ -116,6 +116,6 @@ The question: should the template switch to vLLM Semantic Router (vLLM-SR) v0.5 
 
 1. Add `docker compose --profile routing` for vLLM-SR plus a doc and an eval comparison script
    (fixed-tier vs router).
-2. Open an issue on replacing LiteLLM with a plain OpenAI-compatible client.
-3. Note in `PLAN-decision-models.md`: vllm-metal now serves Decision 3.0 (text-only
-   choice/yes-no/score) on MLX. That's a possible Mac GPU path for Track A.
+2. ~~Open an issue on replacing LiteLLM with a plain OpenAI-compatible client.~~ Done: issue #11.
+3. ~~Note in `PLAN-decision-models.md`: vllm-metal now serves Decision 3.0 (text-only
+   choice/yes-no/score) on MLX. That's a possible Mac GPU path for Track A.~~ Done.
