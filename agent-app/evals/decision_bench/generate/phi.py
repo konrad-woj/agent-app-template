@@ -6,7 +6,11 @@ fiction or documentation, so no generated value can belong to a real person:
 - phone and fax: 555-0100 to 555-0199 (reserved for fictional use in the NANP)
 - email, URL: example.com / example.org / example.net (RFC 2606)
 - IP: 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 (RFC 5737)
-- SSN: area numbers 900–999, which the SSA never issues as SSNs
+- SSN: area 900–999, which the SSA never issues as an SSN, with a group number of 01–49, outside the
+  IRS ITIN groups (50–65, 70–88, 90–92, 94–99), so it can't be a real ITIN either
+- VIN: 17 valid VIN characters with a deliberately wrong check digit (position 9, 49 CFR 565.15), so it
+  fails the validation every North American vehicle passes
+- phone area codes: a valid NANP format (no x9x expansion codes, no N11 service codes)
 
 Names and places are drawn from small pools, including adversarial ones from the plan: names
 that are common words or months ("Hope", "April"), partial dates, MRNs embedded in words.
@@ -20,6 +24,26 @@ import string
 from collections.abc import Callable
 
 from evals.decision_bench.schemas import PhiItem, parse_marked
+
+# VIN check digit (49 CFR 565.15): letters transliterate to these values; I, O and Q are not used.
+VIN_CHARS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789"
+_VIN_VALUES = dict(
+    zip("ABCDEFGHJKLMNPRSTUVWXYZ", [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 7, 9, 2, 3, 4, 5, 6, 7, 8, 9], strict=True)
+)
+_VIN_WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2]
+ITIN_GROUPS = frozenset([*range(50, 66), *range(70, 89), 90, 91, 92, *range(94, 100)])
+
+
+def vin_check_digit(vin: str) -> str:
+    """The check digit a valid North American VIN carries in position 9."""
+    total = sum((int(c) if c.isdigit() else _VIN_VALUES[c]) * w for c, w in zip(vin, _VIN_WEIGHTS, strict=True))
+    return "X" if total % 11 == 10 else str(total % 11)
+
+
+def is_valid_nanp_area_code(area: str) -> bool:
+    """NANP area codes are [2-9][0-8][0-9]; x9x is reserved for expansion and N11 codes are services."""
+    return len(area) == 3 and area[0] in "23456789" and area[1] != "9" and area[1:] != "11"
+
 
 FIRST_NAMES = ["Anna", "Daniel", "Priya", "Marcus", "Elena", "Tom", "Wei", "Fatima", "Lucas", "Grace"]
 WORD_FIRST_NAMES = ["Hope", "Will", "Faith", "Rose", "Joy", "Dawn", "Mark", "Bill", "April", "June"]
@@ -87,14 +111,15 @@ class Fake:
         return f"{self.first(adversarial)} {self.last(adversarial)}"
 
     def phone(self) -> str:
-        area, line = self.r.randint(201, 989), f"01{self.digits(2)}"
+        area = self.r.choice([a for a in map(str, range(200, 1000)) if is_valid_nanp_area_code(a)])
+        line = f"01{self.digits(2)}"
         return self.r.choice([f"({area}) 555-{line}", f"{area}-555-{line}", f"+1 {area} 555 {line}"])
 
     def email(self, first: str, last: str) -> str:
         return f"{first.lower()}.{last.lower()}@{self.r.choice(['example.com', 'example.org', 'example.net'])}"
 
     def ssn(self) -> str:
-        return f"9{self.digits(2)}-{self.digits(2)}-{self.digits(4)}"
+        return f"9{self.digits(2)}-{self.r.randint(1, 49):02d}-{self.r.randint(1, 9999):04d}"
 
     def mrn(self) -> str:
         return self.r.choice([self.digits(8), f"A-{self.digits(7)}", f"{self.digits(4)}-{self.digits(3)}"])
@@ -136,7 +161,10 @@ class Fake:
         return f"{self.r.choice(string.ascii_uppercase)}{self.digits(3)}-{self.digits(4)}-{self.digits(4)}"
 
     def vin(self) -> str:
-        return "".join(self.r.choices("ABCDEFGHJKLMNPRSTUVWXYZ0123456789", k=17))
+        chars = self.r.choices(VIN_CHARS, k=17)
+        valid = vin_check_digit("".join(chars))
+        chars[8] = self.r.choice([c for c in "0123456789X" if c != valid])  # never a valid VIN
+        return "".join(chars)
 
     def serial(self) -> str:
         return f"{''.join(self.r.choices(string.ascii_uppercase, k=2))}-{self.digits(5)}"

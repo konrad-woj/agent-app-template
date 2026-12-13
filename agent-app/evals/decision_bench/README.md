@@ -36,7 +36,7 @@ evals/decision_bench/
 | `routing_scope.gold.yaml` | 60 | Scope (input_guard layer 3): in scope / clinical advice / out of scope / unclear |
 | `routing_tool.gold.yaml` | 48 | First tool: web_search / fetch_url / fact_check / none |
 | `routing_tier.gold.yaml` | 45 | Model tier: fast / strong / strong+thinking |
-| `phi.gold.yaml` | 50 | PHI spans over the 18 Safe Harbor categories, plus protected clinical text |
+| `phi.gold.yaml` | 59 | PHI spans over the 18 Safe Harbor categories, plus protected clinical text |
 | `*.synthetic.yaml` | 60 / 60 / 45 / 130 | Template data for coverage and, later, training. Not for reporting. |
 
 **Gold sets are drafts.**
@@ -75,14 +75,51 @@ marked: "Pt [[name:Sofia Lindqvist]], [[age_over_89:92]] yo, on {{drug:apixaban}
 `[[label:value]]` marks PHI. `{{kind:value}}` marks clinically important text that must not be
 redacted (`drug`, `dose`, `lab_value`, `condition`, `year`); it is used to measure over-redaction.
 
-Annotation rules:
+Annotation rules. The base is HIPAA Safe Harbor, 45 CFR 164.514(b)(2)(i), items A–R. Where Safe
+Harbor leaves a gap, the rules follow the i2b2 2014 de-identification guidelines (Stubbs & Uzuner,
+J Biomed Inform 2015, Appendix A), which apply "a risk-averse interpretation of the HIPAA guidelines".
 
 1. **Values only.** A span covers the value, not its cue word: `MRN [[mrn:4471920]]`, `fax [[fax:(212) 555-0177]]`, `DOB [[date:1941-07-30]]`.
-2. **Names.** Titles stay outside the span: `Dr. [[name:Okafor]]`. Names of patients, relatives, employers and staff are all PHI.
-3. **Dates.** A date span covers the whole expression, year included. Partial and relative dates (`April 3`, `the 4th of May`) are PHI. A year on its own is `{{year:...}}`.
-4. **Ages.** Only ages of 90 and over are PHI, and the span is the number. Ages 89 and under are not marked.
-5. **Geography.** Street address, city and ZIP are separate `geo` spans. States, countries and clinic names are not PHI.
-6. **Overlaps.** No two spans overlap. Words that are also names (`hope`, `will`, `May`) are marked only when they name a person.
+2. **Names.**
+   - Titles and credentials stay outside the span: `Dr. [[name:Okafor]]`. i2b2 says titles and "M.D." "do not have to be annotated".
+   - Initials are names.
+   - Names of the patient, relatives, household members and **employers** are PHI. Safe Harbor covers identifiers "of the individual or of relatives, employers, or household members", so an employer's company name is a `name`.
+3. **Dates.**
+   - Any element of a date directly related to the individual is PHI: day, month, weekday, holiday or relative date (`June`, `Monday the 3rd`, `Christmas Day`, `mid-April`). A date span covers the whole expression, year included.
+   - A year on its own is not PHI and is marked `{{year:...}}`. That is Safe Harbor's "(except year)"; i2b2 marks years too, which is stricter.
+   - Times of day are not PHI (i2b2: "Do not include time of day").
+   - Dates that aren't about the individual are not PHI: publication years, or "this winter" at a clinic. Safe Harbor limits dates to those "directly related to an individual".
+4. **Ages.**
+   - Only ages over 89 are PHI, and the span is the number or age word (`92`, `nineties`).
+   - Ages 89 and under, and population ages ("people over 90", "mean age of 91"), are not marked. i2b2 marks all ages, which is stricter.
+5. **Geography.**
+   - Street address, city, county and ZIP (including ZIP+4) are separate `geo` spans.
+   - States and countries are not PHI under Safe Harbor ("smaller than a State"), and clinic names aren't listed in it.
+   - The whole ZIP is marked. Keeping its first three digits, which Safe Harbor allows for areas over 20,000 people, is a redaction choice, not an annotation one.
+6. **IDs.**
+   - A study participant ID is `other_id`. Safe Harbor (R) exempts only a re-identification code that meets 164.514(c), and that can't be known from free text.
+   - A plan group number is `other_id`, because it identifies the employer's plan. i2b2's rule is "when in doubt, annotate".
+   - Device names ("pacemaker") are not marked, only their serials (i2b2).
+   - Pager numbers are `phone` (i2b2).
+7. **Overlaps.** No two spans overlap. Words that are also names (`hope`, `will`, `May`) are marked only when they name a person.
+
+**Stricter than Safe Harbor, on purpose.** These follow i2b2's practice:
+
+- names of clinicians and staff
+- contact details of wards and departments (phone, fax, email)
+- staff badge numbers
+
+Safe Harbor doesn't require removing them. They are marked because leaking them can still point to a patient, and because the public de-identification benchmarks mark them. To score Safe Harbor only, drop those spans before scoring.
+
+**Fake identifiers, checked by tests.** `tests/evals/decision_bench/test_phi_data.py` checks every PHI dataset, gold included:
+
+- **Phones and faxes:** fictional 555-0100 to 555-0199 numbers with a valid area code.
+- **SSNs:** area 9xx, which the SSA never issues as an SSN, with a group number outside the IRS ITIN ranges (50–65, 70–88, 90–92, 94–99).
+- **VINs:** they fail the 49 CFR 565.15 check digit.
+- **Emails and URLs:** RFC 2606 example domains.
+- **IPs:** RFC 5737 documentation blocks.
+
+Street addresses, ZIPs and licence plates can't be made provably fake. They are invented, but some combinations may exist; they are never paired with real people.
 
 ## Metrics
 
@@ -94,7 +131,7 @@ Annotation rules:
 
 An abstention counts as wrong for accuracy and recall, and never as a false positive.
 
-## Baseline results (2026-12-13, draft gold sets)
+## Baseline results (2026-12-13, draft gold sets, after the reference review)
 
 `KeywordRouter` uses first-match keyword rules and abstains when nothing matches.
 `RegexPhiDetector` covers structured identifiers only; it can't find names or places.
@@ -107,10 +144,10 @@ An abstention counts as wrong for accuracy and recall, and never as a false posi
 
 | Dataset | Strict P/R/F1 % | Relaxed P/R/F1 % | Leaked documents % (95% CI) | Over-redaction % |
 |---|---|---|---|---|
-| phi | 95.7 / 53.0 / 68.2 | 100.0 / 55.4 / 71.3 | 57.9 (42.2–72.1) | 0.0 |
+| phi | 94.1 / 46.6 / 62.3 | 100.0 / 49.5 / 66.2 | 67.4 (53.0–79.1) | 0.0 |
 
 What these numbers mean:
 
 - **Routing.** The rules are precise when they fire but often don't fire. The cascade has to beat that coverage without losing accuracy on the items it answers.
-- **PHI.** Regex alone leaks PHI in more than half the documents that contain any, almost all through names and places. That is the token classifier's job.
+- **PHI.** Regex alone leaks PHI in two-thirds of the documents that contain any, almost all through names, places and spelled-out dates. That is the token classifier's job.
 - **Uncertainty.** With 45 to 60 items per set, each confidence interval spans about 25 points. Grow the gold sets before drawing conclusions in Phase 2.

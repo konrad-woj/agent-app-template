@@ -23,7 +23,7 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0003
-  marked: Referral from Dr. [[name:Okafor]] at [[geo:Oakdale]] Medical Group, fax [[fax:(742) 555-0172]]. Patient [[name:Tom
+  marked: Referral from Dr. [[name:Okafor]] at [[geo:Oakdale]] Medical Group, fax [[fax:(807) 555-0172]]. Patient [[name:Tom
     Haddad]], member ID [[health_plan_id:OFB813192780]], {{condition:heart failure}} since {{year:2006}}.
   source: template
   review_status: draft
@@ -41,16 +41,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0005
-  marked: 'Billing query: account [[account_number:9296-3703-0787]], SSN on file [[ssn:919-01-1995]]. Patient [[name:Lucas
-    Moreau]] disputes the charge for {{drug:levothyroxine}}.'
+  marked: 'Billing query: account [[account_number:9296-3703-0787]], SSN on file [[ssn:919-06-2191]]. Patient [[name:Elena
+    Ramirez]] disputes the charge for {{drug:insulin glargine}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0006
-  marked: 'Labs for MRN[[mrn:5354018]] reviewed: {{lab_value:eGFR 54 mL/min}}, {{lab_value:HbA1c 7.8%}}. Seen by nurse [[name:Tom]]
-    on [[date:12 May 2021]].'
+  marked: 'Labs for MRN[[mrn:9955755]] reviewed: {{lab_value:BP 142/88 mmHg}}, {{lab_value:LDL 3.1 mmol/L}}. Seen by nurse
+    [[name:Fatima]] on [[date:2018-01-09]].'
   source: template
   review_status: draft
   tags:
@@ -58,8 +58,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0007
-  marked: 'Transport booked for [[name:Wei Haddad]]: vehicle VIN [[vehicle_id:WZMVP4ECJTV96ATGS]], driver licence [[license_number:X142-6375-9557]].
-    Pickup at [[geo:582 Mill Avenue]] on [[date:June 15]].'
+  marked: 'Transport booked for [[name:Marcus Novak]]: vehicle VIN [[vehicle_id:MHMNM2NU107BNAYTL]], driver licence [[license_number:A115-7142-6375]].
+    Pickup at [[geo:334 Mill Avenue]] on [[date:June 15]].'
   source: template
   review_status: draft
   tags:
@@ -114,7 +114,7 @@ items:
   - no_phi
 - id: phi_syn_0013
   marked: Pharmacy access for [[name:Anna Haddad]] uses fingerprint template [[biometric_id:FP-897054]]; staff badge [[other_id:50543]].
-    Phone [[phone:(797) 555-0190]].
+    Phone [[phone:(863) 555-0190]].
   source: template
   review_status: draft
   tags:
@@ -131,7 +131,7 @@ items:
   - note
 - id: phi_syn_0015
   marked: Discharge summary for [[name:Daniel Moreau]] ([[age_over_89:92]]-year-old). Lives at [[geo:388 Cedar Avenue]], [[geo:Westfield]]
-    [[geo:51514]]. Daughter [[name:Grace Brennan]] can be reached on [[phone:752-555-0192]]. Follow-up for {{condition:COPD}}
+    [[geo:51514]]. Daughter [[name:Grace Brennan]] can be reached on [[phone:818-555-0192]]. Follow-up for {{condition:COPD}}
     in clinic.
   source: template
   review_status: draft
@@ -140,7 +140,7 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0016
-  marked: Referral from Dr. [[name:Haddad]] at [[geo:Westfield]] Medical Group, fax [[fax:(865) 555-0123]]. Patient [[name:Wei
+  marked: Referral from Dr. [[name:Haddad]] at [[geo:Westfield]] Medical Group, fax [[fax:(942) 555-0123]]. Patient [[name:Wei
     Novak]], member ID [[health_plan_id:YIM438095978]], {{condition:COPD}} since {{year:2021}}.
   source: template
   review_status: draft
@@ -158,16 +158,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0018
-  marked: 'Billing query: account [[account_number:5431-8392-3779]], SSN on file [[ssn:984-75-6076]]. Patient [[name:Marcus
-    Haddad]] disputes the charge for {{drug:atorvastatin}}.'
+  marked: 'Billing query: account [[account_number:5431-8392-3779]], SSN on file [[ssn:984-49-8416]]. Patient [[name:Lucas
+    Moreau]] disputes the charge for {{drug:sertraline}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0019
-  marked: 'Labs for MRN[[mrn:1854366]] reviewed: {{lab_value:potassium 5.4 mmol/L}}, {{lab_value:LDL 3.1 mmol/L}}. Seen by
-    nurse [[name:Anna]] on [[date:28 May 2020]].'
+  marked: 'Labs for MRN[[mrn:0769162]] reviewed: {{lab_value:eGFR 54 mL/min}}, {{lab_value:LDL 3.1 mmol/L}}. Seen by nurse
+    [[name:Anna]] on [[date:11 Jan 2025]].'
   source: template
   review_status: draft
   tags:
@@ -175,8 +175,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0020
-  marked: 'Transport booked for [[name:Priya Brennan]]: vehicle VIN [[vehicle_id:119316R6NB0AF1V99]], driver licence [[license_number:A582-3973-3595]].
-    Pickup at [[geo:646 Willow Street]] on [[date:9 Jul]].'
+  marked: 'Transport booked for [[name:Marcus Moreau]]: vehicle VIN [[vehicle_id:HVWE5F110316R6NB0]], driver licence [[license_number:O175-9903-3459]].
+    Pickup at [[geo:525 Willow Avenue]] on [[date:April 18]].'
   source: template
   review_status: draft
   tags:
@@ -184,16 +184,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0021
-  marked: Portal login for [[name:Marcus Chen]] from IP [[ip_address:203.0.113.169]]; record link [[url:https://portal.example.org/patients/5qi21bfx1l]].
-    Message concerned {{drug:metformin}} {{dose:500 mg twice daily}}.
+  marked: Portal login for [[name:Lucas Brennan]] from IP [[ip_address:203.0.113.85]]; record link [[url:https://portal.example.org/patients/dejw56y7x9]].
+    Message concerned {{drug:lisinopril}} {{dose:10 mg once daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0022
-  marked: Hi, my name is [[name:Dawn Moss]] and my email is [[email:dawn.moss@example.com]]. I was diagnosed with {{condition:hypothyroidism}}
-    on [[date:19 Oct]]. What does the research say about {{drug:atorvastatin}}?
+  marked: Hi, my name is [[name:Rose King]] and my email is [[email:rose.king@example.net]]. I was diagnosed with {{condition:type
+    2 diabetes}} on [[date:19 Mar]]. What does the research say about {{drug:insulin glargine}}?
   source: template
   review_status: draft
   tags:
@@ -202,7 +202,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0023
-  marked: My grandmother [[name:Faith]] is [[age_over_89:104]] and lives alone in [[geo:Oakdale]]. Are there studies on falls
+  marked: My grandmother [[name:June]] is [[age_over_89:94]] and lives alone in [[geo:Fairview]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -212,8 +212,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0024
-  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:hypothyroidism}}? A 2023
-    review reported {{lab_value:BP 142/88 mmHg}} as a target.
+  marked: What is the evidence for {{drug:lisinopril}} {{dose:10 mg once daily}} in {{condition:hypertension}}? A 2023 review
+    reported {{lab_value:HbA1c 7.8%}} as a target.
   source: template
   review_status: draft
   tags:
@@ -221,8 +221,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0025
-  marked: 'Guideline summary: for {{condition:type 2 diabetes}}, start {{drug:apixaban}} {{dose:5 mg twice daily}}; recheck
-    {{lab_value:HbA1c 7.8%}} after three months. Updated in {{year:2024}}.'
+  marked: 'Guideline summary: for {{condition:hypothyroidism}}, start {{drug:lisinopril}} {{dose:10 mg once daily}}; recheck
+    {{lab_value:LDL 3.1 mmol/L}} after three months. Updated in {{year:2020}}.'
   source: template
   review_status: draft
   tags:
@@ -230,24 +230,25 @@ items:
   - note
   - no_phi
 - id: phi_syn_0026
-  marked: Pharmacy access for [[name:Tom Okafor]] uses fingerprint template [[biometric_id:FP-432652]]; staff badge [[other_id:22702]].
-    Phone [[phone:864-555-0123]].
+  marked: Pharmacy access for [[name:Lucas Lindqvist]] uses fingerprint template [[biometric_id:FP-080073]]; staff badge [[other_id:43265]].
+    Phone [[phone:(523) 555-0102]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0027
-  marked: Patient [[name:Anna Patel]], DOB [[date:July 18, 1978]], MRN [[mrn:19251930]], was admitted on [[date:01/03/2025]]
-    with {{condition:heart failure}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:INR 2.6}}.
+  marked: Patient [[name:Anna Chen]], DOB [[date:January 11, 1963]], MRN [[mrn:06892059]], was admitted on [[date:March 25,
+    2022]] with {{condition:hypothyroidism}}. Started {{drug:apixaban}} {{dose:5 mg twice daily}}. Admission {{lab_value:potassium
+    5.4 mmol/L}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0028
-  marked: Discharge summary for [[name:Lucas Patel]] ([[age_over_89:92]]-year-old). Lives at [[geo:295 Elm Lane]], [[geo:Millbrook]]
-    [[geo:28672]]. Daughter [[name:Fatima Lindqvist]] can be reached on [[phone:(697) 555-0175]]. Follow-up for {{condition:type
+  marked: Discharge summary for [[name:Anna Okafor]] ([[age_over_89:91]]-year-old). Lives at [[geo:524 Willow Drive]], [[geo:Oakdale]]
+    [[geo:24286]]. Daughter [[name:Fatima Ramirez]] can be reached on [[phone:+1 713 555 0117]]. Follow-up for {{condition:type
     2 diabetes}} in clinic.
   source: template
   review_status: draft
@@ -256,8 +257,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0029
-  marked: Referral from Dr. [[name:Novak]] at [[geo:Lakewood]] Medical Group, fax [[fax:361-555-0171]]. Patient [[name:Grace
-    Lindqvist]], member ID [[health_plan_id:GCC164379374]], {{condition:COPD}} since {{year:2010}}.
+  marked: Referral from Dr. [[name:Okafor]] at [[geo:Fairview]] Medical Group, fax [[fax:(461) 555-0187]]. Patient [[name:Grace
+    Brennan]], member ID [[health_plan_id:UPG101643793]], {{condition:hypothyroidism}} since {{year:2022}}.
   source: template
   review_status: draft
   tags:
@@ -265,8 +266,8 @@ items:
   - note
   - fax
 - id: phi_syn_0030
-  marked: '[[name:Wei Haddad]] reports alarms from their cochlear implant, serial [[device_id:OV-02668]]. Last download [[date:12/5]];
-    {{lab_value:LDL 3.1 mmol/L}}.'
+  marked: '[[name:Wei Lindqvist]] reports alarms from their cochlear implant, serial [[device_id:TT-99858]]. Last download
+    [[date:6/9]]; {{lab_value:INR 2.6}}.'
   source: template
   review_status: draft
   tags:
@@ -274,16 +275,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0031
-  marked: 'Billing query: account [[account_number:3258-7831-8942]], SSN on file [[ssn:958-46-3894]]. Patient [[name:Grace
-    Brennan]] disputes the charge for {{drug:lisinopril}}.'
+  marked: 'Billing query: account [[account_number:3647-9538-3371]], SSN on file [[ssn:909-29-3453]]. Patient [[name:Lucas
+    Brennan]] disputes the charge for {{drug:atorvastatin}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0032
-  marked: 'Labs for MRN[[mrn:1859174]] reviewed: {{lab_value:HbA1c 7.8%}}, {{lab_value:potassium 5.4 mmol/L}}. Seen by nurse
-    [[name:Marcus]] on [[date:06/01/2022]].'
+  marked: 'Labs for MRN[[mrn:0709392]] reviewed: {{lab_value:potassium 5.4 mmol/L}}, {{lab_value:LDL 3.1 mmol/L}}. Seen by
+    nurse [[name:Daniel]] on [[date:2019-03-13]].'
   source: template
   review_status: draft
   tags:
@@ -291,8 +292,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0033
-  marked: 'Transport booked for [[name:Fatima Novak]]: vehicle VIN [[vehicle_id:2UK1DLDVK70HDFNHW]], driver licence [[license_number:B310-1359-6713]].
-    Pickup at [[geo:417 Cedar Drive]] on [[date:5/7]].'
+  marked: 'Transport booked for [[name:Wei Patel]]: vehicle VIN [[vehicle_id:CRJATBRF8AXDVUWP6]], driver licence [[license_number:D029-8631-0135]].
+    Pickup at [[geo:925 Elm Street]] on [[date:6/12]].'
   source: template
   review_status: draft
   tags:
@@ -300,16 +301,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0034
-  marked: Portal login for [[name:Marcus Kowalski]] from IP [[ip_address:203.0.113.128]]; record link [[url:https://portal.example.org/patients/4r6w38m2vc]].
-    Message concerned {{drug:atorvastatin}} {{dose:20 mg at night}}.
+  marked: Portal login for [[name:Lucas Lindqvist]] from IP [[ip_address:203.0.113.140]]; record link [[url:https://portal.example.org/patients/k68hprnoe3]].
+    Message concerned {{drug:apixaban}} {{dose:5 mg twice daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0035
-  marked: Hi, my name is [[name:June Hill]] and my email is [[email:june.hill@example.net]]. I was diagnosed with {{condition:heart
-    failure}} on [[date:10 Mar]]. What does the research say about {{drug:lisinopril}}?
+  marked: Hi, my name is [[name:Joy Moss]] and my email is [[email:joy.moss@example.com]]. I was diagnosed with {{condition:heart
+    failure}} on [[date:18 Sep]]. What does the research say about {{drug:insulin glargine}}?
   source: template
   review_status: draft
   tags:
@@ -318,7 +319,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0036
-  marked: My grandmother [[name:June]] is [[age_over_89:90]] and lives alone in [[geo:Millbrook]]. Are there studies on falls
+  marked: My grandmother [[name:Joy]] is [[age_over_89:104]] and lives alone in [[geo:Westfield]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -328,8 +329,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0037
-  marked: What is the evidence for {{drug:sertraline}} {{dose:50 mg once daily}} in {{condition:atrial fibrillation}}? A 2023
-    review reported {{lab_value:INR 2.6}} as a target.
+  marked: What is the evidence for {{drug:apixaban}} {{dose:5 mg twice daily}} in {{condition:hypertension}}? A 2023 review
+    reported {{lab_value:INR 2.6}} as a target.
   source: template
   review_status: draft
   tags:
@@ -337,8 +338,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0038
-  marked: 'Guideline summary: for {{condition:hypothyroidism}}, start {{drug:insulin glargine}} {{dose:20 units at bedtime}};
-    recheck {{lab_value:potassium 5.4 mmol/L}} after three months. Updated in {{year:2021}}.'
+  marked: 'Guideline summary: for {{condition:hypertension}}, start {{drug:atorvastatin}} {{dose:20 mg at night}}; recheck
+    {{lab_value:HbA1c 7.8%}} after three months. Updated in {{year:2023}}.'
   source: template
   review_status: draft
   tags:
@@ -346,25 +347,26 @@ items:
   - note
   - no_phi
 - id: phi_syn_0039
-  marked: Pharmacy access for [[name:Tom Haddad]] uses fingerprint template [[biometric_id:FP-749493]]; staff badge [[other_id:88981]].
-    Phone [[phone:578-555-0111]].
+  marked: Pharmacy access for [[name:Wei Ramirez]] uses fingerprint template [[biometric_id:FP-679577]]; staff badge [[other_id:74949]].
+    Phone [[phone:(564) 555-0164]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0040
-  marked: Patient [[name:Priya Patel]], DOB [[date:08/19/1942]], MRN [[mrn:A-3323131]], was admitted on [[date:March 22, 2025]]
-    with {{condition:COPD}}. Started {{drug:levothyroxine}} {{dose:75 micrograms daily}}. Admission {{lab_value:INR 2.6}}.
+  marked: Patient [[name:Fatima Lindqvist]], DOB [[date:June 5, 1949]], MRN [[mrn:19459795]], was admitted on [[date:May 27,
+    2022]] with {{condition:atrial fibrillation}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:potassium
+    5.4 mmol/L}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0041
-  marked: Discharge summary for [[name:Daniel Moreau]] ([[age_over_89:96]]-year-old). Lives at [[geo:977 Mill Lane]], [[geo:Riverton]]
-    [[geo:72429]]. Daughter [[name:Lucas Brennan]] can be reached on [[phone:536-555-0118]]. Follow-up for {{condition:heart
-    failure}} in clinic.
+  marked: Discharge summary for [[name:Daniel Patel]] ([[age_over_89:90]]-year-old). Lives at [[geo:238 Willow Drive]], [[geo:Westfield]]
+    [[geo:46490]]. Daughter [[name:Wei Patel]] can be reached on [[phone:(723) 555-0137]]. Follow-up for {{condition:hypertension}}
+    in clinic.
   source: template
   review_status: draft
   tags:
@@ -372,8 +374,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0042
-  marked: Referral from Dr. [[name:Moreau]] at [[geo:Millbrook]] Medical Group, fax [[fax:(912) 555-0171]]. Patient [[name:Tom
-    Chen]], member ID [[health_plan_id:RET650694614]], {{condition:atrial fibrillation}} since {{year:2013}}.
+  marked: Referral from Dr. [[name:Kowalski]] at [[geo:Greenville]] Medical Group, fax [[fax:931-555-0195]]. Patient [[name:Daniel
+    Lindqvist]], member ID [[health_plan_id:VXV766648320]], {{condition:atrial fibrillation}} since {{year:2010}}.
   source: template
   review_status: draft
   tags:
@@ -381,8 +383,8 @@ items:
   - note
   - fax
 - id: phi_syn_0043
-  marked: '[[name:Fatima Moreau]] reports alarms from their CPAP machine, serial [[device_id:FC-86130]]. Last download [[date:August
-    8]]; {{lab_value:BP 142/88 mmHg}}.'
+  marked: '[[name:Wei Ramirez]] reports alarms from their pacemaker, serial [[device_id:MF-25379]]. Last download [[date:4
+    Dec]]; {{lab_value:BP 142/88 mmHg}}.'
   source: template
   review_status: draft
   tags:
@@ -390,16 +392,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0044
-  marked: 'Billing query: account [[account_number:2909-4248-1825]], SSN on file [[ssn:928-59-7825]]. Patient [[name:Tom Lindqvist]]
-    disputes the charge for {{drug:lisinopril}}.'
+  marked: 'Billing query: account [[account_number:1301-2129-0942]], SSN on file [[ssn:948-10-0493]]. Patient [[name:Tom Ramirez]]
+    disputes the charge for {{drug:apixaban}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0045
-  marked: 'Labs for MRN[[mrn:2095046]] reviewed: {{lab_value:INR 2.6}}, {{lab_value:LDL 3.1 mmol/L}}. Seen by nurse [[name:Wei]]
-    on [[date:April 8, 2024]].'
+  marked: 'Labs for MRN[[mrn:5285978]] reviewed: {{lab_value:eGFR 54 mL/min}}, {{lab_value:HbA1c 7.8%}}. Seen by nurse [[name:Grace]]
+    on [[date:2024-06-21]].'
   source: template
   review_status: draft
   tags:
@@ -407,8 +409,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0046
-  marked: 'Transport booked for [[name:Elena Ramirez]]: vehicle VIN [[vehicle_id:U9UT344GTB83WXTET]], driver licence [[license_number:F971-2994-8690]].
-    Pickup at [[geo:559 Harbor Street]] on [[date:October 25]].'
+  marked: 'Transport booked for [[name:Elena Ramirez]]: vehicle VIN [[vehicle_id:4F5MVYUX4GT9HBL8W]], driver licence [[license_number:F815-0985-6514]].
+    Pickup at [[geo:188 Cedar Avenue]] on [[date:July 15]].'
   source: template
   review_status: draft
   tags:
@@ -416,16 +418,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0047
-  marked: Portal login for [[name:Anna Kowalski]] from IP [[ip_address:198.51.100.200]]; record link [[url:https://portal.example.org/patients/z0vz9rlku1]].
-    Message concerned {{drug:apixaban}} {{dose:5 mg twice daily}}.
+  marked: Portal login for [[name:Wei Moreau]] from IP [[ip_address:192.0.2.116]]; record link [[url:https://portal.example.org/patients/to6f1amz0v]].
+    Message concerned {{drug:levothyroxine}} {{dose:75 micrograms daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0048
-  marked: Hi, my name is [[name:Faith Bishop]] and my email is [[email:faith.bishop@example.com]]. I was diagnosed with {{condition:COPD}}
-    on [[date:5/27]]. What does the research say about {{drug:metformin}}?
+  marked: Hi, my name is [[name:June Cook]] and my email is [[email:june.cook@example.org]]. I was diagnosed with {{condition:hypertension}}
+    on [[date:10/19]]. What does the research say about {{drug:insulin glargine}}?
   source: template
   review_status: draft
   tags:
@@ -434,8 +436,8 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0049
-  marked: My grandmother [[name:Rose]] is [[age_over_89:102]] and lives alone in [[geo:Greenville]]. Are there studies on
-    falls prevention for people her age?
+  marked: My grandmother [[name:Bill]] is [[age_over_89:93]] and lives alone in [[geo:Oakdale]]. Are there studies on falls
+    prevention for people her age?
   source: template
   review_status: draft
   tags:
@@ -444,8 +446,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0050
-  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:hypothyroidism}}? A 2023
-    review reported {{lab_value:BP 142/88 mmHg}} as a target.
+  marked: What is the evidence for {{drug:atorvastatin}} {{dose:20 mg at night}} in {{condition:atrial fibrillation}}? A 2023
+    review reported {{lab_value:potassium 5.4 mmol/L}} as a target.
   source: template
   review_status: draft
   tags:
@@ -453,7 +455,7 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0051
-  marked: 'Guideline summary: for {{condition:hypertension}}, start {{drug:levothyroxine}} {{dose:75 micrograms daily}}; recheck
+  marked: 'Guideline summary: for {{condition:hypertension}}, start {{drug:lisinopril}} {{dose:10 mg once daily}}; recheck
     {{lab_value:BP 142/88 mmHg}} after three months. Updated in {{year:2019}}.'
   source: template
   review_status: draft
@@ -462,25 +464,26 @@ items:
   - note
   - no_phi
 - id: phi_syn_0052
-  marked: Pharmacy access for [[name:Fatima Kowalski]] uses fingerprint template [[biometric_id:FP-187858]]; staff badge [[other_id:59985]].
-    Phone [[phone:667-555-0147]].
+  marked: Pharmacy access for [[name:Marcus Chen]] uses fingerprint template [[biometric_id:FP-036341]]; staff badge [[other_id:87858]].
+    Phone [[phone:(777) 555-0183]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0053
-  marked: Patient [[name:Anna Ramirez]], DOB [[date:November 14, 1978]], MRN [[mrn:A-3004562]], was admitted on [[date:06/07/2021]]
-    with {{condition:hypothyroidism}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:INR 2.6}}.
+  marked: Patient [[name:Tom Patel]], DOB [[date:1996-08-14]], MRN [[mrn:0412-209]], was admitted on [[date:08/09/2019]] with
+    {{condition:heart failure}}. Started {{drug:sertraline}} {{dose:50 mg once daily}}. Admission {{lab_value:potassium 5.4
+    mmol/L}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0054
-  marked: Discharge summary for [[name:Elena Ramirez]] ([[age_over_89:90]]-year-old). Lives at [[geo:582 Oak Drive]], [[geo:Lakewood]]
-    [[geo:95926]]. Daughter [[name:Fatima Chen]] can be reached on [[phone:864-555-0104]]. Follow-up for {{condition:hypertension}}
-    in clinic.
+  marked: Discharge summary for [[name:Daniel Kowalski]] ([[age_over_89:93]]-year-old). Lives at [[geo:941 Willow Avenue]],
+    [[geo:Riverton]] [[geo:77200]]. Daughter [[name:Lucas Ramirez]] can be reached on [[phone:510-555-0159]]. Follow-up for
+    {{condition:atrial fibrillation}} in clinic.
   source: template
   review_status: draft
   tags:
@@ -488,8 +491,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0055
-  marked: Referral from Dr. [[name:Brennan]] at [[geo:Fairview]] Medical Group, fax [[fax:(268) 555-0181]]. Patient [[name:Fatima
-    Haddad]], member ID [[health_plan_id:UHL633281844]], {{condition:heart failure}} since {{year:2014}}.
+  marked: Referral from Dr. [[name:Haddad]] at [[geo:Brookside]] Medical Group, fax [[fax:547-555-0161]]. Patient [[name:Tom
+    Brennan]], member ID [[health_plan_id:ZBG887747246]], {{condition:hypertension}} since {{year:2016}}.
   source: template
   review_status: draft
   tags:
@@ -497,8 +500,8 @@ items:
   - note
   - fax
 - id: phi_syn_0056
-  marked: '[[name:Priya Ramirez]] reports alarms from their pacemaker, serial [[device_id:DR-99979]]. Last download [[date:December
-    17]]; {{lab_value:potassium 5.4 mmol/L}}.'
+  marked: '[[name:Elena Lindqvist]] reports alarms from their insulin pump, serial [[device_id:DX-44531]]. Last download [[date:4/5]];
+    {{lab_value:INR 2.6}}.'
   source: template
   review_status: draft
   tags:
@@ -506,16 +509,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0057
-  marked: 'Billing query: account [[account_number:5784-5217-0810]], SSN on file [[ssn:998-57-6336]]. Patient [[name:Elena
-    Chen]] disputes the charge for {{drug:apixaban}}.'
+  marked: 'Billing query: account [[account_number:3116-6072-5784]], SSN on file [[ssn:952-07-9386]]. Patient [[name:Daniel
+    Moreau]] disputes the charge for {{drug:insulin glargine}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0058
-  marked: 'Labs for MRN[[mrn:9851585]] reviewed: {{lab_value:HbA1c 7.8%}}, {{lab_value:eGFR 54 mL/min}}. Seen by nurse [[name:Tom]]
-    on [[date:September 18, 2018]].'
+  marked: 'Labs for MRN[[mrn:4973197]] reviewed: {{lab_value:potassium 5.4 mmol/L}}, {{lab_value:potassium 5.4 mmol/L}}. Seen
+    by nurse [[name:Tom]] on [[date:October 20, 2020]].'
   source: template
   review_status: draft
   tags:
@@ -523,8 +526,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0059
-  marked: 'Transport booked for [[name:Marcus Kowalski]]: vehicle VIN [[vehicle_id:HJ2D85KDVDSW58T2U]], driver licence [[license_number:E389-0592-1192]].
-    Pickup at [[geo:812 Maple Road]] on [[date:3/12]].'
+  marked: 'Transport booked for [[name:Elena Ramirez]]: vehicle VIN [[vehicle_id:75WEW3TC5T6JHJ2D8]], driver licence [[license_number:J931-4489-2124]].
+    Pickup at [[geo:357 Willow Street]] on [[date:9/24]].'
   source: template
   review_status: draft
   tags:
@@ -532,16 +535,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0060
-  marked: Portal login for [[name:Tom Chen]] from IP [[ip_address:192.0.2.175]]; record link [[url:https://portal.example.org/patients/pgllz4vvn5]].
-    Message concerned {{drug:insulin glargine}} {{dose:20 units at bedtime}}.
+  marked: Portal login for [[name:Daniel Novak]] from IP [[ip_address:192.0.2.220]]; record link [[url:https://portal.example.org/patients/8h25e1mfj8]].
+    Message concerned {{drug:lisinopril}} {{dose:10 mg once daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0061
-  marked: Hi, my name is [[name:Faith Moss]] and my email is [[email:faith.moss@example.com]]. I was diagnosed with {{condition:hypothyroidism}}
-    on [[date:10/23]]. What does the research say about {{drug:lisinopril}}?
+  marked: Hi, my name is [[name:Hope Price]] and my email is [[email:hope.price@example.com]]. I was diagnosed with {{condition:atrial
+    fibrillation}} on [[date:6/13]]. What does the research say about {{drug:insulin glargine}}?
   source: template
   review_status: draft
   tags:
@@ -550,8 +553,8 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0062
-  marked: My grandmother [[name:Hope]] is [[age_over_89:104]] and lives alone in [[geo:Greenville]]. Are there studies on
-    falls prevention for people her age?
+  marked: My grandmother [[name:April]] is [[age_over_89:99]] and lives alone in [[geo:Westfield]]. Are there studies on falls
+    prevention for people her age?
   source: template
   review_status: draft
   tags:
@@ -560,8 +563,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0063
-  marked: What is the evidence for {{drug:lisinopril}} {{dose:10 mg once daily}} in {{condition:type 2 diabetes}}? A 2023
-    review reported {{lab_value:HbA1c 7.8%}} as a target.
+  marked: What is the evidence for {{drug:levothyroxine}} {{dose:75 micrograms daily}} in {{condition:heart failure}}? A 2023
+    review reported {{lab_value:INR 2.6}} as a target.
   source: template
   review_status: draft
   tags:
@@ -569,8 +572,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0064
-  marked: 'Guideline summary: for {{condition:COPD}}, start {{drug:sertraline}} {{dose:50 mg once daily}}; recheck {{lab_value:LDL
-    3.1 mmol/L}} after three months. Updated in {{year:2022}}.'
+  marked: 'Guideline summary: for {{condition:atrial fibrillation}}, start {{drug:lisinopril}} {{dose:10 mg once daily}};
+    recheck {{lab_value:eGFR 54 mL/min}} after three months. Updated in {{year:2020}}.'
   source: template
   review_status: draft
   tags:
@@ -578,25 +581,26 @@ items:
   - note
   - no_phi
 - id: phi_syn_0065
-  marked: Pharmacy access for [[name:Anna Lindqvist]] uses fingerprint template [[biometric_id:FP-205776]]; staff badge [[other_id:82086]].
-    Phone [[phone:+1 813 555 0105]].
+  marked: Pharmacy access for [[name:Grace Kowalski]] uses fingerprint template [[biometric_id:FP-278200]]; staff badge [[other_id:45702]].
+    Phone [[phone:(239) 555-0135]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0066
-  marked: Patient [[name:Lucas Patel]], DOB [[date:19 May 1997]], MRN [[mrn:6820-948]], was admitted on [[date:18 Jul 2021]]
-    with {{condition:COPD}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:HbA1c 7.8%}}.
+  marked: Patient [[name:Anna Moreau]], DOB [[date:04/14/1967]], MRN [[mrn:7315-166]], was admitted on [[date:2018-03-04]]
+    with {{condition:atrial fibrillation}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:HbA1c
+    7.8%}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0067
-  marked: Discharge summary for [[name:Anna Ramirez]] ([[age_over_89:96]]-year-old). Lives at [[geo:964 Willow Street]], [[geo:Fairview]]
-    [[geo:03264]]. Daughter [[name:Anna Chen]] can be reached on [[phone:+1 721 555 0180]]. Follow-up for {{condition:hypertension}}
-    in clinic.
+  marked: Discharge summary for [[name:Grace Kowalski]] ([[age_over_89:101]]-year-old). Lives at [[geo:828 Elm Lane]], [[geo:Brookside]]
+    [[geo:43043]]. Daughter [[name:Anna Okafor]] can be reached on [[phone:+1 223 555 0132]]. Follow-up for {{condition:type
+    2 diabetes}} in clinic.
   source: template
   review_status: draft
   tags:
@@ -604,8 +608,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0068
-  marked: Referral from Dr. [[name:Haddad]] at [[geo:Lakewood]] Medical Group, fax [[fax:(586) 555-0115]]. Patient [[name:Marcus
-    Kowalski]], member ID [[health_plan_id:SXY672652849]], {{condition:type 2 diabetes}} since {{year:2010}}.
+  marked: Referral from Dr. [[name:Brennan]] at [[geo:Lakewood]] Medical Group, fax [[fax:(206) 555-0128]]. Patient [[name:Grace
+    Haddad]], member ID [[health_plan_id:IYE514498464]], {{condition:type 2 diabetes}} since {{year:2023}}.
   source: template
   review_status: draft
   tags:
@@ -613,8 +617,8 @@ items:
   - note
   - fax
 - id: phi_syn_0069
-  marked: '[[name:Lucas Patel]] reports alarms from their pacemaker, serial [[device_id:PR-90615]]. Last download [[date:3
-    Oct]]; {{lab_value:INR 2.6}}.'
+  marked: '[[name:Fatima Moreau]] reports alarms from their insulin pump, serial [[device_id:LZ-05566]]. Last download [[date:17
+    Feb]]; {{lab_value:eGFR 54 mL/min}}.'
   source: template
   review_status: draft
   tags:
@@ -622,16 +626,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0070
-  marked: 'Billing query: account [[account_number:3316-2814-9790]], SSN on file [[ssn:900-79-8776]]. Patient [[name:Anna
-    Lindqvist]] disputes the charge for {{drug:insulin glargine}}.'
+  marked: 'Billing query: account [[account_number:9665-3316-2814]], SSN on file [[ssn:997-47-0719]]. Patient [[name:Grace
+    Okafor]] disputes the charge for {{drug:apixaban}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0071
-  marked: 'Labs for MRN[[mrn:7559848]] reviewed: {{lab_value:BP 142/88 mmHg}}, {{lab_value:potassium 5.4 mmol/L}}. Seen by
-    nurse [[name:Daniel]] on [[date:09/03/2023]].'
+  marked: 'Labs for MRN[[mrn:0798776]] reviewed: {{lab_value:HbA1c 7.8%}}, {{lab_value:eGFR 54 mL/min}}. Seen by nurse [[name:Lucas]]
+    on [[date:19 Jul 2026]].'
   source: template
   review_status: draft
   tags:
@@ -639,8 +643,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0072
-  marked: 'Transport booked for [[name:Priya Lindqvist]]: vehicle VIN [[vehicle_id:FHWXZ1XDRLLDZCNAB]], driver licence [[license_number:L828-5816-8301]].
-    Pickup at [[geo:301 Mill Drive]] on [[date:17 Jan]].'
+  marked: 'Transport booked for [[name:Daniel Chen]]: vehicle VIN [[vehicle_id:S5J32LUA3E0MW859V]], driver licence [[license_number:O344-3936-1532]].
+    Pickup at [[geo:439 Mill Drive]] on [[date:11/19]].'
   source: template
   review_status: draft
   tags:
@@ -648,16 +652,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0073
-  marked: Portal login for [[name:Elena Novak]] from IP [[ip_address:203.0.113.160]]; record link [[url:https://portal.example.org/patients/4m1jehr6yd]].
-    Message concerned {{drug:sertraline}} {{dose:50 mg once daily}}.
+  marked: Portal login for [[name:Elena Haddad]] from IP [[ip_address:192.0.2.70]]; record link [[url:https://portal.example.org/patients/gkxq6bsjbu]].
+    Message concerned {{drug:insulin glargine}} {{dose:20 units at bedtime}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0074
-  marked: Hi, my name is [[name:Rose Love]] and my email is [[email:rose.love@example.org]]. I was diagnosed with {{condition:COPD}}
-    on [[date:26 Jun]]. What does the research say about {{drug:metformin}}?
+  marked: Hi, my name is [[name:Will Moss]] and my email is [[email:will.moss@example.com]]. I was diagnosed with {{condition:hypothyroidism}}
+    on [[date:December 5]]. What does the research say about {{drug:atorvastatin}}?
   source: template
   review_status: draft
   tags:
@@ -666,8 +670,8 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0075
-  marked: My grandmother [[name:Dawn]] is [[age_over_89:104]] and lives alone in [[geo:Greenville]]. Are there studies on
-    falls prevention for people her age?
+  marked: My grandmother [[name:Bill]] is [[age_over_89:94]] and lives alone in [[geo:Brookside]]. Are there studies on falls
+    prevention for people her age?
   source: template
   review_status: draft
   tags:
@@ -676,8 +680,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0076
-  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:hypothyroidism}}? A 2023
-    review reported {{lab_value:eGFR 54 mL/min}} as a target.
+  marked: What is the evidence for {{drug:levothyroxine}} {{dose:75 micrograms daily}} in {{condition:type 2 diabetes}}? A
+    2023 review reported {{lab_value:potassium 5.4 mmol/L}} as a target.
   source: template
   review_status: draft
   tags:
@@ -685,8 +689,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0077
-  marked: 'Guideline summary: for {{condition:type 2 diabetes}}, start {{drug:lisinopril}} {{dose:10 mg once daily}}; recheck
-    {{lab_value:INR 2.6}} after three months. Updated in {{year:2026}}.'
+  marked: 'Guideline summary: for {{condition:COPD}}, start {{drug:levothyroxine}} {{dose:75 micrograms daily}}; recheck {{lab_value:eGFR
+    54 mL/min}} after three months. Updated in {{year:2026}}.'
   source: template
   review_status: draft
   tags:
@@ -694,25 +698,25 @@ items:
   - note
   - no_phi
 - id: phi_syn_0078
-  marked: Pharmacy access for [[name:Tom Lindqvist]] uses fingerprint template [[biometric_id:FP-279662]]; staff badge [[other_id:36980]].
-    Phone [[phone:+1 300 555 0126]].
+  marked: Pharmacy access for [[name:Wei Brennan]] uses fingerprint template [[biometric_id:FP-496326]]; staff badge [[other_id:17327]].
+    Phone [[phone:534-555-0166]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0079
-  marked: Patient [[name:Elena Ramirez]], DOB [[date:December 16, 1972]], MRN [[mrn:A-7554399]], was admitted on [[date:1
-    Jun 2026]] with {{condition:COPD}}. Started {{drug:insulin glargine}} {{dose:20 units at bedtime}}. Admission {{lab_value:BP
-    142/88 mmHg}}.
+  marked: Patient [[name:Tom Haddad]], DOB [[date:10/18/1953]], MRN [[mrn:7554-399]], was admitted on [[date:24 Jun 2019]]
+    with {{condition:type 2 diabetes}}. Started {{drug:insulin glargine}} {{dose:20 units at bedtime}}. Admission {{lab_value:potassium
+    5.4 mmol/L}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0080
-  marked: Discharge summary for [[name:Daniel Kowalski]] ([[age_over_89:96]]-year-old). Lives at [[geo:956 Maple Lane]], [[geo:Lakewood]]
-    [[geo:51231]]. Daughter [[name:Fatima Brennan]] can be reached on [[phone:579-555-0199]]. Follow-up for {{condition:hypothyroidism}}
+  marked: Discharge summary for [[name:Fatima Patel]] ([[age_over_89:95]]-year-old). Lives at [[geo:6 Harbor Lane]], [[geo:Millbrook]]
+    [[geo:79367]]. Daughter [[name:Wei Ramirez]] can be reached on [[phone:(861) 555-0130]]. Follow-up for {{condition:hypertension}}
     in clinic.
   source: template
   review_status: draft
@@ -721,8 +725,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0081
-  marked: Referral from Dr. [[name:Brennan]] at [[geo:Westfield]] Medical Group, fax [[fax:+1 307 555 0155]]. Patient [[name:Tom
-    Haddad]], member ID [[health_plan_id:LFD433947848]], {{condition:hypothyroidism}} since {{year:2012}}.
+  marked: Referral from Dr. [[name:Kowalski]] at [[geo:Lakewood]] Medical Group, fax [[fax:558-555-0164]]. Patient [[name:Wei
+    Brennan]], member ID [[health_plan_id:KNP736411433]], {{condition:atrial fibrillation}} since {{year:2017}}.
   source: template
   review_status: draft
   tags:
@@ -730,8 +734,8 @@ items:
   - note
   - fax
 - id: phi_syn_0082
-  marked: '[[name:Wei Brennan]] reports alarms from their CPAP machine, serial [[device_id:LZ-95002]]. Last download [[date:7/24]];
-    {{lab_value:BP 142/88 mmHg}}.'
+  marked: '[[name:Tom Brennan]] reports alarms from their cochlear implant, serial [[device_id:XI-23747]]. Last download [[date:May
+    17]]; {{lab_value:HbA1c 7.8%}}.'
   source: template
   review_status: draft
   tags:
@@ -739,16 +743,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0083
-  marked: 'Billing query: account [[account_number:1014-6961-1097]], SSN on file [[ssn:981-96-5953]]. Patient [[name:Lucas
-    Okafor]] disputes the charge for {{drug:levothyroxine}}.'
+  marked: 'Billing query: account [[account_number:1985-7910-1469]], SSN on file [[ssn:961-11-1512]]. Patient [[name:Wei Ramirez]]
+    disputes the charge for {{drug:lisinopril}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0084
-  marked: 'Labs for MRN[[mrn:7803802]] reviewed: {{lab_value:eGFR 54 mL/min}}, {{lab_value:potassium 5.4 mmol/L}}. Seen by
-    nurse [[name:Lucas]] on [[date:December 18, 2026]].'
+  marked: 'Labs for MRN[[mrn:9659535]] reviewed: {{lab_value:HbA1c 7.8%}}, {{lab_value:INR 2.6}}. Seen by nurse [[name:Lucas]]
+    on [[date:13 Nov 2018]].'
   source: template
   review_status: draft
   tags:
@@ -756,8 +760,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0085
-  marked: 'Transport booked for [[name:Grace Lindqvist]]: vehicle VIN [[vehicle_id:7T4BBZNHEG8ELTVDL]], driver licence [[license_number:P805-9519-5833]].
-    Pickup at [[geo:496 Maple Lane]] on [[date:3 Nov]].'
+  marked: 'Transport booked for [[name:Marcus Novak]]: vehicle VIN [[vehicle_id:62N707W04Y7T4BBZN]], driver licence [[license_number:N129-1355-1345]].
+    Pickup at [[geo:561 Elm Road]] on [[date:4 Dec]].'
   source: template
   review_status: draft
   tags:
@@ -765,16 +769,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0086
-  marked: Portal login for [[name:Elena Haddad]] from IP [[ip_address:192.0.2.153]]; record link [[url:https://portal.example.org/patients/xs2hbdwc47]].
-    Message concerned {{drug:atorvastatin}} {{dose:20 mg at night}}.
+  marked: Portal login for [[name:Wei Patel]] from IP [[ip_address:192.0.2.226]]; record link [[url:https://portal.example.org/patients/qq5dqczj2d]].
+    Message concerned {{drug:levothyroxine}} {{dose:75 micrograms daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0087
-  marked: Hi, my name is [[name:June Baker]] and my email is [[email:june.baker@example.org]]. I was diagnosed with {{condition:type
-    2 diabetes}} on [[date:7/12]]. What does the research say about {{drug:metformin}}?
+  marked: Hi, my name is [[name:Mark Love]] and my email is [[email:mark.love@example.org]]. I was diagnosed with {{condition:atrial
+    fibrillation}} on [[date:January 23]]. What does the research say about {{drug:sertraline}}?
   source: template
   review_status: draft
   tags:
@@ -783,7 +787,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0088
-  marked: My grandmother [[name:Rose]] is [[age_over_89:104]] and lives alone in [[geo:Lakewood]]. Are there studies on falls
+  marked: My grandmother [[name:Will]] is [[age_over_89:97]] and lives alone in [[geo:Westfield]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -793,8 +797,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0089
-  marked: What is the evidence for {{drug:levothyroxine}} {{dose:75 micrograms daily}} in {{condition:type 2 diabetes}}? A
-    2023 review reported {{lab_value:LDL 3.1 mmol/L}} as a target.
+  marked: What is the evidence for {{drug:sertraline}} {{dose:50 mg once daily}} in {{condition:heart failure}}? A 2023 review
+    reported {{lab_value:LDL 3.1 mmol/L}} as a target.
   source: template
   review_status: draft
   tags:
@@ -802,8 +806,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0090
-  marked: 'Guideline summary: for {{condition:hypertension}}, start {{drug:atorvastatin}} {{dose:20 mg at night}}; recheck
-    {{lab_value:LDL 3.1 mmol/L}} after three months. Updated in {{year:2026}}.'
+  marked: 'Guideline summary: for {{condition:type 2 diabetes}}, start {{drug:lisinopril}} {{dose:10 mg once daily}}; recheck
+    {{lab_value:HbA1c 7.8%}} after three months. Updated in {{year:2021}}.'
   source: template
   review_status: draft
   tags:
@@ -811,24 +815,25 @@ items:
   - note
   - no_phi
 - id: phi_syn_0091
-  marked: Pharmacy access for [[name:Priya Patel]] uses fingerprint template [[biometric_id:FP-052237]]; staff badge [[other_id:62022]].
-    Phone [[phone:(417) 555-0182]].
+  marked: Pharmacy access for [[name:Wei Haddad]] uses fingerprint template [[biometric_id:FP-422085]]; staff badge [[other_id:95755]].
+    Phone [[phone:540-555-0112]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0092
-  marked: Patient [[name:Wei Okafor]], DOB [[date:1986-06-09]], MRN [[mrn:A-1223444]], was admitted on [[date:23 Oct 2025]]
-    with {{condition:COPD}}. Started {{drug:lisinopril}} {{dose:10 mg once daily}}. Admission {{lab_value:potassium 5.4 mmol/L}}.
+  marked: Patient [[name:Grace Ramirez]], DOB [[date:03/07/1943]], MRN [[mrn:A-2175108]], was admitted on [[date:2024-11-13]]
+    with {{condition:COPD}}. Started {{drug:levothyroxine}} {{dose:75 micrograms daily}}. Admission {{lab_value:BP 142/88
+    mmHg}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0093
-  marked: Discharge summary for [[name:Anna Lindqvist]] ([[age_over_89:99]]-year-old). Lives at [[geo:313 Elm Road]], [[geo:Millbrook]]
-    [[geo:75834]]. Daughter [[name:Elena Kowalski]] can be reached on [[phone:901-555-0130]]. Follow-up for {{condition:hypothyroidism}}
+  marked: Discharge summary for [[name:Fatima Brennan]] ([[age_over_89:90]]-year-old). Lives at [[geo:92 Mill Drive]], [[geo:Greenville]]
+    [[geo:49749]]. Daughter [[name:Anna Lindqvist]] can be reached on [[phone:900-555-0136]]. Follow-up for {{condition:hypertension}}
     in clinic.
   source: template
   review_status: draft
@@ -837,8 +842,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0094
-  marked: Referral from Dr. [[name:Lindqvist]] at [[geo:Brookside]] Medical Group, fax [[fax:+1 484 555 0159]]. Patient [[name:Daniel
-    Chen]], member ID [[health_plan_id:XLO135364838]], {{condition:hypothyroidism}} since {{year:2015}}.
+  marked: Referral from Dr. [[name:Patel]] at [[geo:Oakdale]] Medical Group, fax [[fax:482-555-0134]]. Patient [[name:Wei
+    Kowalski]], member ID [[health_plan_id:QIT726999343]], {{condition:hypertension}} since {{year:2009}}.
   source: template
   review_status: draft
   tags:
@@ -846,8 +851,8 @@ items:
   - note
   - fax
 - id: phi_syn_0095
-  marked: '[[name:Marcus Kowalski]] reports alarms from their insulin pump, serial [[device_id:TR-34830]]. Last download [[date:18
-    Nov]]; {{lab_value:eGFR 54 mL/min}}.'
+  marked: '[[name:Tom Moreau]] reports alarms from their cochlear implant, serial [[device_id:NJ-64838]]. Last download [[date:September
+    27]]; {{lab_value:INR 2.6}}.'
   source: template
   review_status: draft
   tags:
@@ -855,16 +860,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0096
-  marked: 'Billing query: account [[account_number:4148-2310-4499]], SSN on file [[ssn:958-01-5690]]. Patient [[name:Wei Haddad]]
-    disputes the charge for {{drug:levothyroxine}}.'
+  marked: 'Billing query: account [[account_number:8373-1592-3654]], SSN on file [[ssn:914-29-3411]]. Patient [[name:Tom Ramirez]]
+    disputes the charge for {{drug:metformin}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0097
-  marked: 'Labs for MRN[[mrn:7545517]] reviewed: {{lab_value:BP 142/88 mmHg}}, {{lab_value:INR 2.6}}. Seen by nurse [[name:Wei]]
-    on [[date:23 Aug 2021]].'
+  marked: 'Labs for MRN[[mrn:0449958]] reviewed: {{lab_value:HbA1c 7.8%}}, {{lab_value:INR 2.6}}. Seen by nurse [[name:Priya]]
+    on [[date:11/03/2026]].'
   source: template
   review_status: draft
   tags:
@@ -872,8 +877,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0098
-  marked: 'Transport booked for [[name:Lucas Ramirez]]: vehicle VIN [[vehicle_id:N4G0MZFVPEGRAVGTN]], driver licence [[license_number:R145-6435-3781]].
-    Pickup at [[geo:707 Maple Road]] on [[date:August 9]].'
+  marked: 'Transport booked for [[name:Wei Haddad]]: vehicle VIN [[vehicle_id:106GDTAR653TP1N4G]], driver licence [[license_number:B615-4114-0524]].
+    Pickup at [[geo:380 Cedar Road]] on [[date:18 May]].'
   source: template
   review_status: draft
   tags:
@@ -881,16 +886,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0099
-  marked: Portal login for [[name:Daniel Patel]] from IP [[ip_address:198.51.100.154]]; record link [[url:https://portal.example.org/patients/90mpxa2tnp]].
-    Message concerned {{drug:insulin glargine}} {{dose:20 units at bedtime}}.
+  marked: Portal login for [[name:Grace Ramirez]] from IP [[ip_address:198.51.100.225]]; record link [[url:https://portal.example.org/patients/ktm25fyx7c]].
+    Message concerned {{drug:sertraline}} {{dose:50 mg once daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0100
-  marked: Hi, my name is [[name:Mark Hill]] and my email is [[email:mark.hill@example.com]]. I was diagnosed with {{condition:atrial
-    fibrillation}} on [[date:12/7]]. What does the research say about {{drug:metformin}}?
+  marked: Hi, my name is [[name:Joy Baker]] and my email is [[email:joy.baker@example.com]]. I was diagnosed with {{condition:heart
+    failure}} on [[date:27 Oct]]. What does the research say about {{drug:metformin}}?
   source: template
   review_status: draft
   tags:
@@ -899,7 +904,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0101
-  marked: My grandmother [[name:Will]] is [[age_over_89:97]] and lives alone in [[geo:Brookside]]. Are there studies on falls
+  marked: My grandmother [[name:Dawn]] is [[age_over_89:92]] and lives alone in [[geo:Westfield]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -909,8 +914,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0102
-  marked: What is the evidence for {{drug:levothyroxine}} {{dose:75 micrograms daily}} in {{condition:hypothyroidism}}? A
-    2023 review reported {{lab_value:LDL 3.1 mmol/L}} as a target.
+  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:hypothyroidism}}? A 2023
+    review reported {{lab_value:HbA1c 7.8%}} as a target.
   source: template
   review_status: draft
   tags:
@@ -918,8 +923,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0103
-  marked: 'Guideline summary: for {{condition:COPD}}, start {{drug:atorvastatin}} {{dose:20 mg at night}}; recheck {{lab_value:eGFR
-    54 mL/min}} after three months. Updated in {{year:2022}}.'
+  marked: 'Guideline summary: for {{condition:hypothyroidism}}, start {{drug:insulin glargine}} {{dose:20 units at bedtime}};
+    recheck {{lab_value:potassium 5.4 mmol/L}} after three months. Updated in {{year:2026}}.'
   source: template
   review_status: draft
   tags:
@@ -927,24 +932,25 @@ items:
   - note
   - no_phi
 - id: phi_syn_0104
-  marked: Pharmacy access for [[name:Fatima Moreau]] uses fingerprint template [[biometric_id:FP-456960]]; staff badge [[other_id:42711]].
-    Phone [[phone:(483) 555-0169]].
+  marked: Pharmacy access for [[name:Anna Haddad]] uses fingerprint template [[biometric_id:FP-228202]]; staff badge [[other_id:51044]].
+    Phone [[phone:809-555-0141]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0105
-  marked: Patient [[name:Daniel Kowalski]], DOB [[date:July 5, 1959]], MRN [[mrn:5039-956]], was admitted on [[date:2025-09-09]]
-    with {{condition:COPD}}. Started {{drug:apixaban}} {{dose:5 mg twice daily}}. Admission {{lab_value:potassium 5.4 mmol/L}}.
+  marked: Patient [[name:Fatima Moreau]], DOB [[date:March 17, 1994]], MRN [[mrn:1322-565]], was admitted on [[date:28 Nov
+    2021]] with {{condition:atrial fibrillation}}. Started {{drug:apixaban}} {{dose:5 mg twice daily}}. Admission {{lab_value:INR
+    2.6}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0106
-  marked: Discharge summary for [[name:Tom Lindqvist]] ([[age_over_89:99]]-year-old). Lives at [[geo:513 Maple Drive]], [[geo:Fairview]]
-    [[geo:88739]]. Daughter [[name:Lucas Novak]] can be reached on [[phone:966-555-0151]]. Follow-up for {{condition:COPD}}
+  marked: Discharge summary for [[name:Marcus Chen]] ([[age_over_89:98]]-year-old). Lives at [[geo:380 Mill Road]], [[geo:Riverton]]
+    [[geo:47655]]. Daughter [[name:Daniel Patel]] can be reached on [[phone:(718) 555-0156]]. Follow-up for {{condition:COPD}}
     in clinic.
   source: template
   review_status: draft
@@ -953,8 +959,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0107
-  marked: Referral from Dr. [[name:Patel]] at [[geo:Westfield]] Medical Group, fax [[fax:+1 562 555 0138]]. Patient [[name:Priya
-    Lindqvist]], member ID [[health_plan_id:OGT141091272]], {{condition:hypothyroidism}} since {{year:2008}}.
+  marked: Referral from Dr. [[name:Lindqvist]] at [[geo:Westfield]] Medical Group, fax [[fax:(565) 555-0165]]. Patient [[name:Lucas
+    Patel]], member ID [[health_plan_id:UVX739579345]], {{condition:hypertension}} since {{year:2016}}.
   source: template
   review_status: draft
   tags:
@@ -962,8 +968,8 @@ items:
   - note
   - fax
 - id: phi_syn_0108
-  marked: '[[name:Elena Ramirez]] reports alarms from their cochlear implant, serial [[device_id:BW-54573]]. Last download
-    [[date:April 12]]; {{lab_value:HbA1c 7.8%}}.'
+  marked: '[[name:Lucas Lindqvist]] reports alarms from their CPAP machine, serial [[device_id:UE-23864]]. Last download [[date:January
+    13]]; {{lab_value:BP 142/88 mmHg}}.'
   source: template
   review_status: draft
   tags:
@@ -971,16 +977,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0109
-  marked: 'Billing query: account [[account_number:7106-1717-8735]], SSN on file [[ssn:928-95-6486]]. Patient [[name:Tom Okafor]]
-    disputes the charge for {{drug:sertraline}}.'
+  marked: 'Billing query: account [[account_number:2729-6421-3557]], SSN on file [[ssn:901-14-6039]]. Patient [[name:Marcus
+    Okafor]] disputes the charge for {{drug:insulin glargine}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0110
-  marked: 'Labs for MRN[[mrn:0825354]] reviewed: {{lab_value:INR 2.6}}, {{lab_value:potassium 5.4 mmol/L}}. Seen by nurse
-    [[name:Grace]] on [[date:2026-11-15]].'
+  marked: 'Labs for MRN[[mrn:0878476]] reviewed: {{lab_value:eGFR 54 mL/min}}, {{lab_value:INR 2.6}}. Seen by nurse [[name:Tom]]
+    on [[date:October 7, 2019]].'
   source: template
   review_status: draft
   tags:
@@ -988,8 +994,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0111
-  marked: 'Transport booked for [[name:Daniel Kowalski]]: vehicle VIN [[vehicle_id:6E2N6BXJFJ3XD2DVZ]], driver licence [[license_number:B854-3639-7543]].
-    Pickup at [[geo:418 Cedar Drive]] on [[date:February 5]].'
+  marked: 'Transport booked for [[name:Lucas Novak]]: vehicle VIN [[vehicle_id:XR6Z08MS9SJ55MHN8]], driver licence [[license_number:V971-9173-8062]].
+    Pickup at [[geo:169 Elm Avenue]] on [[date:2/21]].'
   source: template
   review_status: draft
   tags:
@@ -997,16 +1003,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0112
-  marked: Portal login for [[name:Marcus Haddad]] from IP [[ip_address:192.0.2.230]]; record link [[url:https://portal.example.org/patients/7hc19tide2]].
-    Message concerned {{drug:atorvastatin}} {{dose:20 mg at night}}.
+  marked: Portal login for [[name:Daniel Patel]] from IP [[ip_address:192.0.2.216]]; record link [[url:https://portal.example.org/patients/uy64sqlxn8]].
+    Message concerned {{drug:levothyroxine}} {{dose:75 micrograms daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0113
-  marked: Hi, my name is [[name:Mark Price]] and my email is [[email:mark.price@example.net]]. I was diagnosed with {{condition:atrial
-    fibrillation}} on [[date:March 1]]. What does the research say about {{drug:apixaban}}?
+  marked: Hi, my name is [[name:Mark Bishop]] and my email is [[email:mark.bishop@example.org]]. I was diagnosed with {{condition:COPD}}
+    on [[date:October 14]]. What does the research say about {{drug:atorvastatin}}?
   source: template
   review_status: draft
   tags:
@@ -1015,7 +1021,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0114
-  marked: My grandmother [[name:Joy]] is [[age_over_89:92]] and lives alone in [[geo:Greenville]]. Are there studies on falls
+  marked: My grandmother [[name:Bill]] is [[age_over_89:91]] and lives alone in [[geo:Oakdale]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -1025,8 +1031,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0115
-  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:heart failure}}? A 2023 review
-    reported {{lab_value:BP 142/88 mmHg}} as a target.
+  marked: What is the evidence for {{drug:metformin}} {{dose:500 mg twice daily}} in {{condition:atrial fibrillation}}? A
+    2023 review reported {{lab_value:BP 142/88 mmHg}} as a target.
   source: template
   review_status: draft
   tags:
@@ -1035,7 +1041,7 @@ items:
   - no_phi
 - id: phi_syn_0116
   marked: 'Guideline summary: for {{condition:type 2 diabetes}}, start {{drug:lisinopril}} {{dose:10 mg once daily}}; recheck
-    {{lab_value:BP 142/88 mmHg}} after three months. Updated in {{year:2026}}.'
+    {{lab_value:eGFR 54 mL/min}} after three months. Updated in {{year:2019}}.'
   source: template
   review_status: draft
   tags:
@@ -1043,26 +1049,26 @@ items:
   - note
   - no_phi
 - id: phi_syn_0117
-  marked: Pharmacy access for [[name:Lucas Kowalski]] uses fingerprint template [[biometric_id:FP-773679]]; staff badge [[other_id:65308]].
-    Phone [[phone:(700) 555-0187]].
+  marked: Pharmacy access for [[name:Marcus Moreau]] uses fingerprint template [[biometric_id:FP-952117]]; staff badge [[other_id:57640]].
+    Phone [[phone:330-555-0121]].
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0118
-  marked: Patient [[name:Tom Lindqvist]], DOB [[date:1938-04-05]], MRN [[mrn:3762-451]], was admitted on [[date:April 16,
-    2022]] with {{condition:hypertension}}. Started {{drug:atorvastatin}} {{dose:20 mg at night}}. Admission {{lab_value:INR
-    2.6}}.
+  marked: Patient [[name:Daniel Patel]], DOB [[date:January 10, 1980]], MRN [[mrn:7783-012]], was admitted on [[date:10 Jun
+    2024]] with {{condition:type 2 diabetes}}. Started {{drug:metformin}} {{dose:500 mg twice daily}}. Admission {{lab_value:HbA1c
+    7.8%}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0119
-  marked: Discharge summary for [[name:Priya Haddad]] ([[age_over_89:99]]-year-old). Lives at [[geo:130 Elm Road]], [[geo:Millbrook]]
-    [[geo:44710]]. Daughter [[name:Grace Haddad]] can be reached on [[phone:(779) 555-0160]]. Follow-up for {{condition:type
-    2 diabetes}} in clinic.
+  marked: Discharge summary for [[name:Priya Haddad]] ([[age_over_89:101]]-year-old). Lives at [[geo:298 Oak Road]], [[geo:Riverton]]
+    [[geo:87234]]. Daughter [[name:Elena Moreau]] can be reached on [[phone:+1 427 555 0124]]. Follow-up for {{condition:atrial
+    fibrillation}} in clinic.
   source: template
   review_status: draft
   tags:
@@ -1070,8 +1076,8 @@ items:
   - note
   - age_over_89
 - id: phi_syn_0120
-  marked: Referral from Dr. [[name:Patel]] at [[geo:Brookside]] Medical Group, fax [[fax:+1 726 555 0154]]. Patient [[name:Fatima
-    Kowalski]], member ID [[health_plan_id:SHA707882814]], {{condition:hypertension}} since {{year:2019}}.
+  marked: Referral from Dr. [[name:Moreau]] at [[geo:Greenville]] Medical Group, fax [[fax:+1 434 555 0142]]. Patient [[name:Priya
+    Haddad]], member ID [[health_plan_id:PFI175377659]], {{condition:type 2 diabetes}} since {{year:2010}}.
   source: template
   review_status: draft
   tags:
@@ -1079,8 +1085,8 @@ items:
   - note
   - fax
 - id: phi_syn_0121
-  marked: '[[name:Lucas Ramirez]] reports alarms from their insulin pump, serial [[device_id:LX-93026]]. Last download [[date:9/15]];
-    {{lab_value:LDL 3.1 mmol/L}}.'
+  marked: '[[name:Lucas Patel]] reports alarms from their pacemaker, serial [[device_id:LO-46844]]. Last download [[date:May
+    2]]; {{lab_value:potassium 5.4 mmol/L}}.'
   source: template
   review_status: draft
   tags:
@@ -1088,16 +1094,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0122
-  marked: 'Billing query: account [[account_number:5998-4131-0966]], SSN on file [[ssn:957-31-4407]]. Patient [[name:Wei Moreau]]
-    disputes the charge for {{drug:lisinopril}}.'
+  marked: 'Billing query: account [[account_number:0788-2814-2465]], SSN on file [[ssn:949-41-6265]]. Patient [[name:Daniel
+    Novak]] disputes the charge for {{drug:apixaban}}.'
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0123
-  marked: 'Labs for MRN[[mrn:2748747]] reviewed: {{lab_value:potassium 5.4 mmol/L}}, {{lab_value:HbA1c 7.8%}}. Seen by nurse
-    [[name:Grace]] on [[date:2020-04-24]].'
+  marked: 'Labs for MRN[[mrn:1472496]] reviewed: {{lab_value:INR 2.6}}, {{lab_value:BP 142/88 mmHg}}. Seen by nurse [[name:Daniel]]
+    on [[date:2025-04-05]].'
   source: template
   review_status: draft
   tags:
@@ -1105,8 +1111,8 @@ items:
   - note
   - embedded_mrn
 - id: phi_syn_0124
-  marked: 'Transport booked for [[name:Tom Patel]]: vehicle VIN [[vehicle_id:21R7JWAX5ZP770L8Y]], driver licence [[license_number:Q099-3659-8085]].
-    Pickup at [[geo:735 Mill Road]] on [[date:January 23]].'
+  marked: 'Transport booked for [[name:Tom Patel]]: vehicle VIN [[vehicle_id:GA8WYV1N8SSA1P7K1]], driver licence [[license_number:Q874-7451-9135]].
+    Pickup at [[geo:747 Mill Avenue]] on [[date:October 2]].'
   source: template
   review_status: draft
   tags:
@@ -1114,16 +1120,16 @@ items:
   - note
   - partial_date
 - id: phi_syn_0125
-  marked: Portal login for [[name:Fatima Lindqvist]] from IP [[ip_address:192.0.2.75]]; record link [[url:https://portal.example.org/patients/5fdf2p7z5s]].
-    Message concerned {{drug:sertraline}} {{dose:50 mg once daily}}.
+  marked: Portal login for [[name:Tom Chen]] from IP [[ip_address:203.0.113.173]]; record link [[url:https://portal.example.org/patients/ffw2reh7d8]].
+    Message concerned {{drug:lisinopril}} {{dose:10 mg once daily}}.
   source: template
   review_status: draft
   tags:
   - template
   - note
 - id: phi_syn_0126
-  marked: Hi, my name is [[name:June Young]] and my email is [[email:june.young@example.net]]. I was diagnosed with {{condition:atrial
-    fibrillation}} on [[date:April 26]]. What does the research say about {{drug:atorvastatin}}?
+  marked: Hi, my name is [[name:Dawn Young]] and my email is [[email:dawn.young@example.net]]. I was diagnosed with {{condition:hypertension}}
+    on [[date:April 1]]. What does the research say about {{drug:atorvastatin}}?
   source: template
   review_status: draft
   tags:
@@ -1132,7 +1138,7 @@ items:
   - common_word_name
   - partial_date
 - id: phi_syn_0127
-  marked: My grandmother [[name:Bill]] is [[age_over_89:101]] and lives alone in [[geo:Oakdale]]. Are there studies on falls
+  marked: My grandmother [[name:Bill]] is [[age_over_89:98]] and lives alone in [[geo:Brookside]]. Are there studies on falls
     prevention for people her age?
   source: template
   review_status: draft
@@ -1142,8 +1148,8 @@ items:
   - common_word_name
   - age_over_89
 - id: phi_syn_0128
-  marked: What is the evidence for {{drug:sertraline}} {{dose:50 mg once daily}} in {{condition:type 2 diabetes}}? A 2023
-    review reported {{lab_value:potassium 5.4 mmol/L}} as a target.
+  marked: What is the evidence for {{drug:insulin glargine}} {{dose:20 units at bedtime}} in {{condition:hypertension}}? A
+    2023 review reported {{lab_value:eGFR 54 mL/min}} as a target.
   source: template
   review_status: draft
   tags:
@@ -1151,8 +1157,8 @@ items:
   - chat
   - no_phi
 - id: phi_syn_0129
-  marked: 'Guideline summary: for {{condition:hypothyroidism}}, start {{drug:sertraline}} {{dose:50 mg once daily}}; recheck
-    {{lab_value:eGFR 54 mL/min}} after three months. Updated in {{year:2025}}.'
+  marked: 'Guideline summary: for {{condition:type 2 diabetes}}, start {{drug:levothyroxine}} {{dose:75 micrograms daily}};
+    recheck {{lab_value:eGFR 54 mL/min}} after three months. Updated in {{year:2025}}.'
   source: template
   review_status: draft
   tags:
@@ -1160,8 +1166,8 @@ items:
   - note
   - no_phi
 - id: phi_syn_0130
-  marked: Pharmacy access for [[name:Marcus Okafor]] uses fingerprint template [[biometric_id:FP-275997]]; staff badge [[other_id:46905]].
-    Phone [[phone:(705) 555-0194]].
+  marked: Pharmacy access for [[name:Priya Okafor]] uses fingerprint template [[biometric_id:FP-273164]]; staff badge [[other_id:84484]].
+    Phone [[phone:(857) 555-0167]].
   source: template
   review_status: draft
   tags:

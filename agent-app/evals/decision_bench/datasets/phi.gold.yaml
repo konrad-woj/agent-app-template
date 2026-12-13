@@ -4,13 +4,17 @@
 # Markup: [[label:value]] is PHI; {{kind:value}} is protected clinical text (over-redaction check).
 # Annotation rules (README.md has the full list):
 #   - A span covers the value, not its cue word: "MRN [[mrn:4471920]]", "fax [[fax:...]]".
-#   - Titles stay outside names: "Dr. [[name:Okafor]]". Clinician and relative names are PHI here.
-#   - Dates: the whole expression including the year; a year alone is {{year:...}}, not PHI.
-#   - Ages: only 90 and over are PHI; the span is the number. Ages 89 and under are not marked.
-#   - Geography: street address, city/town and ZIP are separate spans; states and countries are not PHI.
+#   - Titles stay outside names: "Dr. [[name:Okafor]]". Patient, relative, household, employer and
+#     (stricter than Safe Harbor, as in i2b2) clinician names are PHI.
+#   - Dates: the whole expression including the year; months, weekdays and holidays count; a year
+#     alone is {{year:...}}; times of day and dates not about the individual are not PHI.
+#   - Ages: only 90 and over are PHI; the span is the number or age word. Population ages are not.
+#   - Geography: street address, city/town, county and ZIP are separate spans; states and countries are not PHI.
 #   - Hospital or clinic names are not marked unless they contain a city (then the city is geo).
+#   - Rules and their sources: evals/decision_bench/README.md, "PHI markup and annotation rules".
 # Hard cases are tagged: common_word_name, month_name, partial_date, embedded_mrn, no_phi,
-# age_boundary, word_not_name, chat.
+# age_boundary, word_not_name, chat, employer, county, zip_plus_4, holiday, age_word, initials,
+# pager, date_range, id_like.
 # Validation, calibration and reporting only; never for training.
 label_set: phi_hipaa@1
 description: Draft gold set for PHI detection in user input and agent output.
@@ -30,7 +34,7 @@ items:
     marked: "What does the evidence say about {{drug:metformin}} {{dose:1 g twice daily}} in patients with {{lab_value:eGFR below 30}}?"
     tags: [chat, no_phi]
   - id: phi_g005
-    marked: "[[name:April Moss]] was seen on [[date:April 3]] and again on [[date:June 9]]. Next review in June."
+    marked: "[[name:April Moss]] was seen on [[date:April 3]] and again on [[date:June 9]]. Next review in [[date:June]]."
     tags: [note, month_name, partial_date]
   - id: phi_g006
     marked: "Call the ward on [[phone:(415) 555-0186]] or fax results to [[fax:415-555-0199]]."
@@ -39,7 +43,7 @@ items:
     marked: "We hope the new protocol for {{condition:sepsis}} reduces mortality. Faith in the bundle is high among staff."
     tags: [note, no_phi, word_not_name]
   - id: phi_g008
-    marked: "Insurance: member ID [[health_plan_id:XKP200481937]], group 4410. SSN [[ssn:912-44-0381]]."
+    marked: "Insurance: member ID [[health_plan_id:XKP200481937]], group [[other_id:4410]]. SSN [[ssn:912-44-0381]]."
     tags: [note]
   - id: phi_g009
     marked: "Patient is 89 years old with {{condition:moderate aortic stenosis}}; daughter [[name:Grace Okafor]] attends."
@@ -105,7 +109,7 @@ items:
     marked: "Biometric login enrolled: voiceprint [[biometric_id:VP-00381-22]]. Badge [[other_id:44817]]."
     tags: [note]
   - id: phi_g030
-    marked: "VIN [[vehicle_id:1HGBH41JXMN109186]] recorded for the patient transport claim."
+    marked: "VIN [[vehicle_id:4T1BK3EKXPU508214]] recorded for the patient transport claim."
     tags: [note]
   - id: phi_g031
     marked: "The patient, [[name:Daniel Chen]], aged [[age_over_89:101]], died on [[date:28 February 2026]] at [[geo:Fairview]] hospice."
@@ -167,3 +171,31 @@ items:
   - id: phi_g050
     marked: "Hi, it's [[name:Marcus]] again (MRN [[mrn:A-4471920]]). Any update on the study about {{drug:tirzepatide}}?"
     tags: [chat]
+  # --- added in the 2026-12-13 reference review: Safe Harbor categories the first 50 items missed ---
+  - id: phi_g051
+    marked: "Patient works as a cashier at [[name:Brightway Foods]] in [[geo:Millbrook]], [[geo:Harlan County]]."
+    tags: [note, employer, county]
+  - id: phi_g052
+    marked: "Mail the results to [[geo:48 Cedar Drive]], [[geo:Lakewood]], CO [[geo:80226-1234]]."
+    tags: [note, zip_plus_4]
+  - id: phi_g053
+    marked: "She was admitted on [[date:Christmas Day]] and went home on [[date:New Year's Eve]]."
+    tags: [note, holiday]
+  - id: phi_g054
+    marked: "My great-aunt is in her [[age_over_89:nineties]] and still drives. Is there research on driving safety with {{condition:macular degeneration}}?"
+    tags: [chat, age_word]
+  - id: phi_g055
+    marked: "Pt initials [[name:J.R.]]; page the resident on [[phone:(646) 555-0157]] when the {{lab_value:troponin}} is back."
+    tags: [note, initials, pager]
+  - id: phi_g056
+    marked: "Symptoms from [[date:March 3]] to [[date:March 9, 2026]]; follow-up in [[date:mid-April]]."
+    tags: [note, date_range, partial_date]
+  - id: phi_g057
+    marked: "Her employer, [[name:Kowalski & Sons Plumbing]], called about her sick note."
+    tags: [note, employer]
+  - id: phi_g058
+    marked: "Trial NCT09912345 enrolled 1,240 patients with a mean age of 91; dose was {{dose:10 mg daily}}."
+    tags: [chat, no_phi, id_like]
+  - id: phi_g059
+    marked: "Room 4B, bed 2: [[name:Fatima Haddad]], [[age_over_89:90]]-year-old, {{condition:UTI}}, started {{drug:nitrofurantoin}} on [[date:Sat 7/11]]."
+    tags: [note, age_boundary]
