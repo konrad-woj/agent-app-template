@@ -4,9 +4,11 @@ A label set is a versioned artifact (`label_sets/<name>.v<version>.yaml`); a dat
 label set it was labelled against (`label_set: routing_scope@1`), so changing label wording means
 a new version, not a silent edit.
 
-Two dataset kinds:
+Three dataset kinds:
 
 - Track A routing: one `text` and one `label` per item.
+- Track B evals: a `context` and a `text` per item (evidence and claim, question and answer,
+  reference key points and answer) and one `label`. The label set says what the two inputs are.
 - Track C PHI: one `marked` string per item. PHI spans are written inline as `[[label:text]]` and
   clinically important non-PHI text as `{{kind:text}}`; the loader strips the markup and computes
   character offsets, so offsets can't drift from the text when an item is edited by hand.
@@ -44,22 +46,40 @@ class Label(BaseModel):
     description: str
 
 
+class PairInputs(BaseModel):
+    """What the two inputs of a `pair_label` item are, in words a prompt can use."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    context: str
+    text: str
+
+
 class LabelSet(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str
     version: int
     track: Literal["A", "B", "C"]
-    task: Literal["single_label", "spans"]
+    task: Literal["single_label", "pair_label", "spans"]
+    question: str = ""  # the question a decision model answers, for pair_label sets
+    inputs: PairInputs | None = None  # required for pair_label
     labels: list[Label] = Field(min_length=2)
+    ordinal: bool = False  # labels are an ordered scale, listed lowest first
+    # label -> the coarser verdict the app acts on (e.g. contradicted -> unsupported); empty if none
+    collapse: dict[str, str] = {}
     protected_kinds: list[Label] = []
 
     @model_validator(mode="after")
-    def _unique_ids(self) -> LabelSet:
+    def _consistent(self) -> LabelSet:
         for group in (self.labels, self.protected_kinds):
             ids = [label.id for label in group]
             if len(ids) != len(set(ids)):
                 raise ValueError(f"duplicate label ids in {self.key}: {ids}")
+        if (self.task == "pair_label") != (self.inputs is not None):
+            raise ValueError(f"{self.key}: `inputs` is required for pair_label sets and only for them")
+        if self.collapse and set(self.collapse) != set(self.label_ids):
+            raise ValueError(f"{self.key}: `collapse` must map every label exactly once")
         return self
 
     @property
@@ -102,6 +122,20 @@ class RoutingItem(BaseModel):
     tags: list[str] = []
 
 
+class EvalItem(BaseModel):
+    """Track B: a typed check over two inputs, e.g. is this claim (text) supported by this evidence (context)?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    context: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    label: str
+    source: Source
+    review_status: ReviewStatus
+    tags: list[str] = []
+
+
 class PhiItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -134,6 +168,15 @@ class RoutingDataset(BaseModel):
     label_set: LabelSet
     description: str = ""
     items: list[RoutingItem]
+
+
+class EvalDataset(BaseModel):
+    label_set: LabelSet
+    description: str = ""
+    items: list[EvalItem]
+
+
+type Dataset = RoutingDataset | EvalDataset | PhiDataset
 
 
 class PhiDataset(BaseModel):
@@ -201,7 +244,7 @@ def load_label_set(ref: str) -> LabelSet:
     return label_set
 
 
-def load_dataset(path: Path) -> RoutingDataset | PhiDataset:
+def load_dataset(path: Path) -> Dataset:
     """Load and validate a dataset file.
 
     File-level `source` and `review_status` are defaults that an item can override.
@@ -233,18 +276,23 @@ def load_dataset(path: Path) -> RoutingDataset | PhiDataset:
             if label_set.task == "spans":
                 items.append(_phi_item(fields, label_set))
             else:
-                items.append(_routing_item(fields, label_set))
+                items.append(_labelled_item(fields, label_set))
         except (ValueError, ValidationError) as exc:
             raise ValueError(f"{path}: item {item_id}: {exc}") from exc
 
     description = data.get("description", "")
     if label_set.task == "spans":
         return PhiDataset(label_set=label_set, description=description, items=items)
+    if label_set.task == "pair_label":
+        return EvalDataset(label_set=label_set, description=description, items=items)
     return RoutingDataset(label_set=label_set, description=description, items=items)
 
 
-def _routing_item(fields: dict[str, Any], label_set: LabelSet) -> RoutingItem:
-    item = RoutingItem.model_validate(fields)
+def _labelled_item(fields: dict[str, Any], label_set: LabelSet) -> RoutingItem | EvalItem:
+    if isinstance(fields.get("label"), int):  # ordinal scales are written as `label: 3`
+        fields = {**fields, "label": str(fields["label"])}
+    model = EvalItem if label_set.task == "pair_label" else RoutingItem
+    item = model.model_validate(fields)
     if item.label not in label_set.label_ids:
         raise ValueError(f"label {item.label!r} is not in {label_set.key}: {label_set.label_ids}")
     return item
@@ -268,7 +316,7 @@ def _phi_item(fields: dict[str, Any], label_set: LabelSet) -> PhiItem:
 def dump_dataset(
     path: Path,
     label_set: LabelSet,
-    items: list[RoutingItem] | list[PhiItem],
+    items: list[RoutingItem] | list[EvalItem] | list[PhiItem],
     description: str = "",
     header: str = "",
 ) -> None:
@@ -277,6 +325,8 @@ def dump_dataset(
     for item in items:
         if isinstance(item, PhiItem):
             row: dict[str, Any] = {"id": item.id, "marked": item.marked}
+        elif isinstance(item, EvalItem):
+            row = {"id": item.id, "context": item.context, "text": item.text, "label": item.label}
         else:
             row = {"id": item.id, "text": item.text, "label": item.label}
         row |= {"source": item.source, "review_status": item.review_status}

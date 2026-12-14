@@ -1,0 +1,19 @@
+# Decision-model bake-off, Phase 1 — the "LLM-only" baseline on the draft gold sets: the number
+# the cascade gate is measured against (PLAN-decision-models.md, "Acceptance gates").
+#
+# Usage (needs a reachable LLM; AGENT_LLM_* settings apply, e.g. a local vllm-metal server):
+#   uv run python evals/run.py decision_llm_baseline
+#
+# One LLM call per item at temperature 0. Tracks A and B only: PHI is never sent to the LLM, so
+# phi.gold.yaml is left out here (decision_baseline scores it with the regex baseline).
+
+type: decision_bench
+baseline: llm
+datasets:
+  - routing_scope.gold.yaml
+  - routing_tool.gold.yaml
+  - routing_tier.gold.yaml
+  - eval_claim_support.gold.yaml
+  - eval_refusal.gold.yaml
+  - eval_clinical_advice.gold.yaml
+  - eval_key_points.gold.yaml

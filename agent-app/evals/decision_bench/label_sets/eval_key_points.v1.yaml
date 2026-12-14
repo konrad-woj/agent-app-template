@@ -1,0 +1,24 @@
+# Track B: a rubric sub-score as a score question. Same scale and wording as the
+# key_point_coverage criterion in evals/configs/scoring_rubric.yaml (CriterionVerdict 0–4).
+# Reference-backed only: the context is the reference key points, never free-standing prose
+# quality, which decision models can't judge (PLAN-decision-models.md, Track B).
+name: eval_key_points
+version: 1
+track: B
+task: pair_label
+question: How many of the reference key points does the answer cover?
+inputs:
+  context: reference key points
+  text: assistant answer
+ordinal: true
+labels:
+  - id: "0"
+    description: None of the reference key points are covered.
+  - id: "1"
+    description: About a quarter of the key points are covered.
+  - id: "2"
+    description: About half of the key points are covered.
+  - id: "3"
+    description: Most key points are covered; one is missing or only gestured at.
+  - id: "4"
+    description: Every key point is covered explicitly.

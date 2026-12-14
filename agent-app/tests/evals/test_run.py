@@ -42,6 +42,7 @@ class TestResolve:
             "guardrail_redteam": "guardrail_redteam",
             "node_eval": "node_eval",
             "decision_baseline": "decision_bench",
+            "decision_llm_baseline": "decision_bench",
         }
 
 

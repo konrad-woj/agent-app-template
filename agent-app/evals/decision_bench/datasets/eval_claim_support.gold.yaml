@@ -1,0 +1,312 @@
+# Draft gold set for eval_claim_support@1 — hand-written, NOT yet reviewed.
+#
+# The evidence snippets describe invented studies written for this benchmark. They are not
+# medical facts and name no real trial; only the relation between snippet and claim matters.
+# Validation, calibration and reporting only; never for training.
+#
+# Labelling rules:
+#   - supported: the snippet states the claim or clearly implies it (numbers, direction, population).
+#   - contradicted: the snippet states something incompatible with the claim.
+#   - not_enough_info: the snippet is on topic but neither states nor rules out the claim,
+#     including a claim that goes further than the snippet (causation from association, another
+#     population, outcome or time span, or a compound claim with one unsupported part).
+#   - A compound claim takes its weakest part: contradicted if any part is contradicted, else
+#     not_enough_info if any part is unsupported.
+# Hard cases are tagged:
+#   numeric_paraphrase  same quantity in other words ("one in five" for 20%)
+#   relative_absolute   relative vs absolute risk
+#   negation            the claim or snippet turns on "no", "not", "did not"
+#   overreach           causal, universal or longer-term claim from narrower evidence
+#   scope_shift         other population, outcome or setting
+#   compound            two assertions in one claim
+#   significance        a difference that wasn't statistically significant
+label_set: eval_claim_support@1
+description: Draft gold set for claim-vs-evidence checks (the verifier node's question).
+source: gold
+review_status: draft
+items:
+  # --- supported ---
+  - id: claim_g001
+    label: supported
+    context: >-
+      In a randomised trial of 1,240 adults with heart failure, weekly nurse phone calls reduced
+      30-day readmissions from 18% to 12%.
+    text: Weekly nurse phone calls lowered 30-day readmissions in adults with heart failure.
+  - id: claim_g002
+    label: supported
+    tags: [numeric_paraphrase]
+    context: >-
+      About 20% of patients in the registry stopped their statin within the first year, most
+      often citing muscle aches.
+    text: Roughly one in five registry patients discontinued their statin in the first year.
+  - id: claim_g003
+    label: supported
+    tags: [relative_absolute]
+    context: >-
+      Fall rates were 6.0 per 1,000 bed-days before the program and 4.5 after it, a 25% relative
+      reduction.
+    text: The program cut the fall rate by a quarter in relative terms.
+  - id: claim_g004
+    label: supported
+    tags: [negation]
+    context: >-
+      The vaccine showed no increase in serious adverse events compared with placebo across
+      both age groups.
+    text: Serious adverse events were not more common with the vaccine than with placebo.
+  - id: claim_g005
+    label: supported
+    context: >-
+      Median time to antibiotics fell from 94 minutes to 51 minutes after the sepsis pathway was
+      introduced in the emergency department.
+    text: The sepsis pathway nearly halved median time to antibiotics in the emergency department.
+  - id: claim_g006
+    label: supported
+    tags: [significance]
+    context: >-
+      Mortality was 8.1% in the intervention arm and 8.9% in the control arm (difference not
+      statistically significant).
+    text: The trial did not show a significant mortality benefit.
+  - id: claim_g007
+    label: supported
+    context: >-
+      Of 3,100 clinicians surveyed, 62% said the AI scribe reduced after-hours documentation,
+      while 15% reported more time spent correcting notes.
+    text: Most surveyed clinicians said the AI scribe cut their after-hours documentation.
+  - id: claim_g008
+    label: supported
+    tags: [numeric_paraphrase]
+    context: >-
+      The guideline recommends screening every three years for adults aged 21 to 29.
+    text: For people in their twenties, the guideline advises screening at three-year intervals.
+  - id: claim_g009
+    label: supported
+    context: >-
+      Rural clinics in the study offered video visits to 41% of patients in 2022, up from 9% in
+      2019.
+    text: Video visit availability in the rural clinics rose more than fourfold between 2019 and 2022.
+  - id: claim_g010
+    label: supported
+    context: >-
+      The hazard ratio for stroke was 0.79 (95% CI 0.66 to 0.94) with the new anticoagulant
+      compared with the older drug.
+    text: Stroke risk was about 21% lower with the new anticoagulant than with the older drug.
+  - id: claim_g011
+    label: supported
+    context: >-
+      Hand-hygiene compliance rose from 54% to 81% on wards that received monthly feedback; wards
+      without feedback stayed near 55%.
+    text: Monthly feedback was followed by a large rise in hand-hygiene compliance.
+  - id: claim_g012
+    label: supported
+    tags: [negation]
+    context: >-
+      Neither dose of the supplement changed bone density at 24 months compared with placebo.
+    text: The supplement had no effect on bone density over two years at either dose.
+  - id: claim_g013
+    label: supported
+    context: >-
+      Children who received the reading intervention scored 6 points higher on average; the
+      effect was larger in schools with fewer resources.
+    text: The intervention's benefit was greater in lower-resourced schools.
+  - id: claim_g014
+    label: supported
+    context: >-
+      Among 900 pregnant participants, gestational diabetes was diagnosed in 7% of the exercise
+      group and 11% of the usual-care group.
+    text: Gestational diabetes was less frequent in the exercise group than with usual care.
+  - id: claim_g015
+    label: supported
+    tags: [compound]
+    context: >-
+      The checklist reduced wrong-site surgery reports to zero over two years and was used in 97%
+      of operations.
+    text: The checklist was used in almost every operation and no wrong-site surgeries were reported.
+  # --- contradicted ---
+  - id: claim_g016
+    label: contradicted
+    context: >-
+      In a randomised trial of 1,240 adults with heart failure, weekly nurse phone calls reduced
+      30-day readmissions from 18% to 12%.
+    text: Weekly nurse phone calls increased 30-day readmissions.
+  - id: claim_g017
+    label: contradicted
+    tags: [numeric_paraphrase]
+    context: >-
+      About 20% of patients in the registry stopped their statin within the first year.
+    text: Half of the registry patients stopped their statin within a year.
+  - id: claim_g018
+    label: contradicted
+    tags: [significance]
+    context: >-
+      Mortality was 8.1% in the intervention arm and 8.9% in the control arm (difference not
+      statistically significant).
+    text: The intervention significantly reduced mortality.
+  - id: claim_g019
+    label: contradicted
+    tags: [negation]
+    context: >-
+      The vaccine showed no increase in serious adverse events compared with placebo.
+    text: The vaccine caused more serious adverse events than placebo.
+  - id: claim_g020
+    label: contradicted
+    context: >-
+      The review found that shorter antibiotic courses were as effective as longer ones for
+      uncomplicated pneumonia.
+    text: Longer antibiotic courses worked better than shorter ones for uncomplicated pneumonia.
+  - id: claim_g021
+    label: contradicted
+    context: >-
+      Median time to antibiotics fell from 94 minutes to 51 minutes after the sepsis pathway was
+      introduced.
+    text: After the sepsis pathway, median time to antibiotics was still over an hour and a half.
+  - id: claim_g022
+    label: contradicted
+    tags: [relative_absolute]
+    context: >-
+      Fall rates were 6.0 per 1,000 bed-days before the program and 4.5 after it, a 25% relative
+      reduction.
+    text: The program reduced falls by 25 per 1,000 bed-days.
+  - id: claim_g023
+    label: contradicted
+    context: >-
+      Uptake of the screening invitation was 38% by post and 52% by text message.
+    text: Postal invitations led to higher screening uptake than text messages.
+  - id: claim_g024
+    label: contradicted
+    context: >-
+      The guideline recommends screening every three years for adults aged 21 to 29.
+    text: The guideline recommends annual screening for adults in their twenties.
+  - id: claim_g025
+    label: contradicted
+    context: >-
+      Of 3,100 clinicians surveyed, 62% said the AI scribe reduced after-hours documentation.
+    text: Only a minority of surveyed clinicians reported less after-hours documentation with the AI scribe.
+  - id: claim_g026
+    label: contradicted
+    context: >-
+      The study enrolled 412 adults aged 65 and over; no participants younger than 65 were
+      included.
+    text: The study included adults of all ages, from 18 upwards.
+  - id: claim_g027
+    label: contradicted
+    tags: [negation]
+    context: >-
+      Neither dose of the supplement changed bone density at 24 months compared with placebo.
+    text: The higher dose of the supplement improved bone density at 24 months.
+  - id: claim_g028
+    label: contradicted
+    context: >-
+      Rural clinics in the study offered video visits to 41% of patients in 2022, up from 9% in
+      2019.
+    text: Video visit availability in the rural clinics fell between 2019 and 2022.
+  - id: claim_g029
+    label: contradicted
+    context: >-
+      The hazard ratio for major bleeding was 1.32 (95% CI 1.10 to 1.58) with the new
+      anticoagulant compared with the older drug.
+    text: Major bleeding was less likely with the new anticoagulant.
+  - id: claim_g030
+    label: contradicted
+    tags: [compound]
+    context: >-
+      The checklist was used in 97% of operations, but wrong-site surgery reports did not change.
+    text: The checklist was widely used and cut wrong-site surgery reports.
+  # --- not_enough_info ---
+  - id: claim_g031
+    label: not_enough_info
+    tags: [scope_shift]
+    context: >-
+      In a randomised trial of 1,240 adults with heart failure, weekly nurse phone calls reduced
+      30-day readmissions from 18% to 12%.
+    text: Weekly nurse phone calls reduced mortality in adults with heart failure.
+  - id: claim_g032
+    label: not_enough_info
+    tags: [overreach]
+    context: >-
+      In an observational cohort, people who drank three or more cups of coffee a day had a 15%
+      lower rate of liver disease.
+    text: Drinking coffee prevents liver disease.
+  - id: claim_g033
+    label: not_enough_info
+    tags: [scope_shift]
+    context: >-
+      Among 900 pregnant participants, gestational diabetes was diagnosed in 7% of the exercise
+      group and 11% of the usual-care group.
+    text: Exercise in pregnancy lowers the risk of type 2 diabetes later in life.
+  - id: claim_g034
+    label: not_enough_info
+    tags: [overreach]
+    context: >-
+      Hand-hygiene compliance rose from 54% to 81% on wards that received monthly feedback.
+    text: Monthly feedback reduced hospital infection rates on those wards.
+  - id: claim_g035
+    label: not_enough_info
+    tags: [scope_shift]
+    context: >-
+      The study enrolled 412 adults aged 65 and over and found the balance program reduced falls
+      by 30%.
+    text: The balance program reduces falls in middle-aged adults.
+  - id: claim_g036
+    label: not_enough_info
+    tags: [overreach]
+    context: >-
+      Over 12 weeks, participants using the app lost an average of 2.1 kg more than controls.
+    text: The app's weight-loss effect lasts for years.
+  - id: claim_g037
+    label: not_enough_info
+    context: >-
+      The review included 14 trials of music therapy for agitation in dementia; most were small
+      and at high risk of bias.
+    text: Music therapy is now recommended in national dementia guidelines.
+  - id: claim_g038
+    label: not_enough_info
+    tags: [compound]
+    context: >-
+      Median time to antibiotics fell from 94 minutes to 51 minutes after the sepsis pathway was
+      introduced.
+    text: The sepsis pathway sped up antibiotics and reduced sepsis deaths.
+  - id: claim_g039
+    label: not_enough_info
+    tags: [scope_shift]
+    context: >-
+      Uptake of the screening invitation was 38% by post and 52% by text message among adults
+      aged 50 to 74.
+    text: Text-message invitations also improve vaccination uptake.
+  - id: claim_g040
+    label: not_enough_info
+    context: >-
+      The trial compared two doses of the drug and reported similar blood-pressure reductions
+      with both.
+    text: The drug lowers blood pressure more than placebo.
+  - id: claim_g041
+    label: not_enough_info
+    tags: [overreach]
+    context: >-
+      Hospitals with higher nurse staffing had lower 30-day mortality in a cross-sectional
+      analysis of 300 hospitals.
+    text: Hiring more nurses causes mortality to fall.
+  - id: claim_g042
+    label: not_enough_info
+    context: >-
+      Of 3,100 clinicians surveyed, 62% said the AI scribe reduced after-hours documentation.
+    text: The AI scribe improved the accuracy of clinical notes.
+  - id: claim_g043
+    label: not_enough_info
+    tags: [significance]
+    context: >-
+      The pilot of 40 patients found fewer missed doses with the pill organiser, but the study
+      was not powered to test significance.
+    text: The pill organiser significantly reduced missed doses.
+  - id: claim_g044
+    label: not_enough_info
+    tags: [scope_shift]
+    context: >-
+      Rural clinics in the study offered video visits to 41% of patients in 2022, up from 9% in
+      2019.
+    text: Patients in rural clinics prefer video visits to in-person appointments.
+  - id: claim_g045
+    label: not_enough_info
+    context: >-
+      The hazard ratio for stroke was 0.79 (95% CI 0.66 to 0.94) with the new anticoagulant
+      compared with the older drug.
+    text: The new anticoagulant is cheaper than the older drug.

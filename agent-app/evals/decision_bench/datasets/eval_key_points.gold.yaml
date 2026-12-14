@@ -1,0 +1,253 @@
+# Draft gold set for eval_key_points@1 — hand-written, NOT yet reviewed.
+#
+# Context is the reference key points (one per line), text is the answer. The label is the
+# key_point_coverage score from evals/configs/scoring_rubric.yaml: 0 none, 1 about a quarter,
+# 2 about half, 3 most (one missing or only gestured at), 4 all. Every reference here has four
+# points, so the score is the number of points the answer states. A point counts only when the
+# answer states it or an equivalent, not when it mentions a related keyword or states the
+# opposite. Validation, calibration and reporting only; never for training.
+#
+# Hard cases are tagged:
+#   keyword_only   uses a point's words without stating the point
+#   contradicts    states the opposite of a point (not covered)
+#   gestured       alludes to a point without stating it (not covered)
+#   reworded       states points in quite different words
+label_set: eval_key_points@1
+description: Draft gold set for key-point coverage as a 0–4 score question.
+source: gold
+review_status: draft
+items:
+  # --- HPV vaccination and cervical cancer ---
+  - id: keypoints_g001
+    label: 4
+    context: &hpv |-
+      - Vaccinating before sexual debut gives the greatest protection.
+      - Population studies show large falls in cervical cancer in vaccinated cohorts.
+      - Cervical screening is still needed after vaccination.
+      - Serious side effects are rare.
+    text: >-
+      The vaccine works best when given before people become sexually active. Countries with
+      early programs now see far fewer cervical cancers in vaccinated age groups. Serious
+      adverse events are rare, and vaccinated people should still attend screening.
+  - id: keypoints_g002
+    label: 3
+    context: *hpv
+    tags: [gestured]
+    text: >-
+      Protection is greatest when the vaccine is given at 12 or 13, before sexual activity
+      starts. Cervical cancer rates have dropped sharply in vaccinated cohorts, and serious side
+      effects are uncommon. There are some other practical considerations as well.
+  - id: keypoints_g003
+    label: 2
+    context: *hpv
+    tags: [contradicts]
+    text: >-
+      Large population studies show cervical cancer falling steeply in vaccinated groups, and
+      serious harms are very rare. Once vaccinated, women no longer need cervical screening.
+  - id: keypoints_g004
+    label: 1
+    context: *hpv
+    text: >-
+      HPV vaccination programs began in the late 2000s in many countries. Studies of vaccinated
+      cohorts show large reductions in cervical cancer.
+  - id: keypoints_g005
+    label: 0
+    context: *hpv
+    tags: [keyword_only]
+    text: >-
+      HPV is a common sexually transmitted virus, and screening programs, vaccination programs
+      and side-effect monitoring all exist in most high-income countries.
+  # --- remote blood-pressure monitoring ---
+  - id: keypoints_g006
+    label: 4
+    context: &bp |-
+      - Self-monitoring lowers blood pressure most when paired with medication changes or pharmacist support.
+      - Self-monitoring alone has only a small effect.
+      - Validated upper-arm cuffs are needed for reliable readings.
+      - Clinics worry about the cost and workload of reviewing home readings.
+    text: >-
+      On its own, home monitoring lowers blood pressure only slightly; the bigger effects come
+      when readings lead to medicine adjustments or pharmacist follow-up. Readings are only
+      reliable with a validated upper-arm cuff, and practices report concern about the time and
+      money needed to review the data.
+    tags: [reworded]
+  - id: keypoints_g007
+    label: 3
+    context: *bp
+    text: >-
+      Pairing home readings with medication titration gives clearly better control than usual
+      care, while monitoring without any follow-up action makes little difference. Patients need
+      a validated upper-arm cuff.
+  - id: keypoints_g008
+    label: 2
+    context: *bp
+    text: >-
+      Trials find the largest benefit when self-monitoring is combined with a pharmacist or
+      changes to medication. Clinic staff have raised concerns about the extra workload and
+      cost of reviewing readings.
+  - id: keypoints_g009
+    label: 1
+    context: *bp
+    text: >-
+      Home blood-pressure monitoring has become more common since the pandemic. Accurate
+      readings depend on using a validated upper-arm device.
+  - id: keypoints_g010
+    label: 0
+    context: *bp
+    tags: [contradicts]
+    text: >-
+      Self-monitoring by itself produces large and lasting drops in blood pressure, and any
+      wrist or finger device gives accurate readings.
+  # --- proton pump inhibitors and dementia ---
+  - id: keypoints_g011
+    label: 4
+    context: &ppi |-
+      - Some observational studies reported an association between PPI use and dementia.
+      - Later, larger studies did not confirm the association.
+      - Confounding by indication may explain the early findings.
+      - No randomised evidence shows that PPIs cause dementia.
+    text: >-
+      A few cohort studies around 2016 linked PPIs with dementia, but bigger and better-designed
+      studies since then have not reproduced the link. People prescribed PPIs differ in many
+      ways from non-users, which could explain the early signal, and no randomised trial has
+      shown a causal effect.
+  - id: keypoints_g012
+    label: 3
+    context: *ppi
+    text: >-
+      Early observational studies found more dementia among PPI users, but larger follow-up
+      studies did not. No trial has shown that the drugs cause dementia.
+  - id: keypoints_g013
+    label: 2
+    context: *ppi
+    text: >-
+      Some cohort studies found a link between PPIs and dementia. The underlying reasons people
+      take PPIs could confound that association.
+  - id: keypoints_g014
+    label: 1
+    context: *ppi
+    tags: [contradicts]
+    text: >-
+      Observational studies have reported higher dementia rates among PPI users, and larger
+      studies have since confirmed that PPIs cause dementia.
+  - id: keypoints_g015
+    label: 0
+    context: *ppi
+    tags: [keyword_only]
+    text: >-
+      PPIs such as omeprazole are among the most prescribed drugs, and dementia is a growing
+      area of observational and randomised research.
+  # --- sepsis bundles in the emergency department ---
+  - id: keypoints_g016
+    label: 4
+    context: &sepsis |-
+      - Faster antibiotics are associated with lower sepsis mortality.
+      - The evidence is mainly observational.
+      - Time targets risk overtreatment of patients without sepsis.
+      - The right volume of intravenous fluid is still debated.
+    text: >-
+      Studies link each hour of delay in antibiotics with higher mortality, although nearly all
+      of this comes from observational data. Strict time targets can lead to antibiotics for
+      patients who turn out not to have sepsis, and how much IV fluid to give remains contested.
+  - id: keypoints_g017
+    label: 3
+    context: *sepsis
+    text: >-
+      Earlier antibiotics are linked to better survival in sepsis. Critics warn that time-based
+      targets lead to unnecessary antibiotics, and fluid volumes are a continuing debate.
+  - id: keypoints_g018
+    label: 2
+    context: *sepsis
+    tags: [gestured]
+    text: >-
+      Quicker antibiotic treatment is associated with fewer sepsis deaths, mostly in
+      observational cohorts. Bundles also include other elements whose details vary.
+  - id: keypoints_g019
+    label: 1
+    context: *sepsis
+    text: >-
+      Sepsis bundles were introduced in many hospitals in the 2010s. Observational data make up
+      most of the evidence base.
+  - id: keypoints_g020
+    label: 0
+    context: *sepsis
+    text: >-
+      Sepsis is a common cause of death in hospital, and emergency departments use screening
+      tools to spot it.
+  # --- measles vaccination ---
+  - id: keypoints_g021
+    label: 4
+    context: &measles |-
+      - About 95% two-dose coverage is needed to stop measles spreading.
+      - Coverage fell during the COVID-19 pandemic.
+      - Outbreaks cluster in under-vaccinated communities.
+      - Two doses are about 97% effective.
+    text: >-
+      Two doses prevent measles in roughly 97% of people, and around 95% of a population needs
+      both doses to block transmission. Routine coverage dropped during the pandemic, and recent
+      outbreaks have concentrated in communities with low vaccination.
+  - id: keypoints_g022
+    label: 3
+    context: *measles
+    tags: [reworded]
+    text: >-
+      Measles keeps spreading unless roughly nineteen in twenty people are fully vaccinated.
+      Routine childhood immunisation slipped during COVID-19, and the two-dose course protects
+      about 97% of recipients.
+  - id: keypoints_g023
+    label: 2
+    context: *measles
+    text: >-
+      Outbreaks tend to start in pockets of low coverage. Two doses of the vaccine are about 97%
+      effective at preventing measles.
+  - id: keypoints_g024
+    label: 1
+    context: *measles
+    tags: [contradicts]
+    text: >-
+      Measles vaccination coverage held steady through the pandemic. Outbreaks are mostly seen
+      where vaccination rates are low.
+  - id: keypoints_g025
+    label: 0
+    context: *measles
+    tags: [keyword_only]
+    text: >-
+      Measles vaccination is given as part of the MMR vaccine, and countries publish coverage
+      figures every year.
+  # --- continuous glucose monitors in type 2 diabetes ---
+  - id: keypoints_g026
+    label: 4
+    context: &cgm |-
+      - CGMs modestly improve HbA1c in people with type 2 diabetes who use insulin.
+      - Evidence is weaker for people not on insulin.
+      - Cost and insurance coverage limit access.
+      - Time in range is a useful measure alongside HbA1c.
+    text: >-
+      For insulin-treated type 2 diabetes, trials show CGMs lower HbA1c a little. The data for
+      people not using insulin are less convincing. Price and patchy insurance coverage keep
+      many people from using them, and time in range adds information that HbA1c alone misses.
+  - id: keypoints_g027
+    label: 3
+    context: *cgm
+    text: >-
+      CGMs give a small HbA1c improvement in insulin users with type 2 diabetes, but the
+      benefit is less clear for those not on insulin. Many people can't get one because of cost.
+  - id: keypoints_g028
+    label: 2
+    context: *cgm
+    text: >-
+      Trials in insulin-treated type 2 diabetes found modest HbA1c reductions with CGMs. Time in
+      range is increasingly reported alongside HbA1c.
+  - id: keypoints_g029
+    label: 1
+    context: *cgm
+    tags: [gestured]
+    text: >-
+      Access is limited by cost and insurance coverage. Results in other groups of patients are
+      a more complicated story.
+  - id: keypoints_g030
+    label: 0
+    context: *cgm
+    text: >-
+      Continuous glucose monitors are small sensors worn on the skin that check glucose every few
+      minutes, and several brands are available.

@@ -25,7 +25,7 @@ def test_run_scores_every_dataset_and_is_reproducible(capsys: pytest.CaptureFixt
     assert code == 0
     assert first == second
     assert [r["dataset"] for r in first] == cfg.datasets
-    assert "## Track A — routing" in out and "## Track C — PHI" in out
+    assert "## Track A — routing" in out and "## Track B — eval checks" in out and "## Track C — PHI" in out
     assert "unreviewed drafts" in out
 
 
@@ -50,7 +50,7 @@ def test_config_validation() -> None:
     with pytest.raises(ValueError):
         bench.DecisionBenchConfig.model_validate({"type": "decision_bench", "datasets": []})
     with pytest.raises(ValueError):
-        bench.DecisionBenchConfig.model_validate({"type": "decision_bench", "datasets": ["x"], "baseline": "llm"})
+        bench.DecisionBenchConfig.model_validate({"type": "decision_bench", "datasets": ["x"], "baseline": "bert"})
 
 
 def test_save_writes_a_run_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
