@@ -29,6 +29,7 @@ from evals.decision_bench.baselines import KeywordRouter, RegexPhiDetector, Rule
 from evals.decision_bench.metrics import (
     ABSTAIN,
     Prediction,
+    accuracy_at_coverage,
     classification_report,
     cohens_kappa,
     expected_calibration_error,
@@ -46,6 +47,7 @@ from evals.decision_bench.schemas import (
     LabelSet,
     PhiDataset,
     RoutingDataset,
+    Span,
     load_dataset,
 )
 
@@ -115,6 +117,8 @@ def score_labels(dataset: RoutingDataset | EvalDataset, predict: Predictor) -> d
         "selective_accuracy": selective.selective_accuracy,
         "abstained": sum(p == ABSTAIN for p in pred_labels),
         "ece": expected_calibration_error([c for c, _ in scored], [ok for _, ok in scored]) if scored else None,
+        # the cascade view at 50% fallback; meaningless when every confidence is the same (rules)
+        "accuracy_at_50_coverage": accuracy_at_coverage(gold, preds, 0.5) if len({c for c, _ in scored}) > 1 else None,
         "errors": errors,
     }
     if label_set.ordinal:
@@ -133,15 +137,35 @@ def score_labels(dataset: RoutingDataset | EvalDataset, predict: Predictor) -> d
     return result
 
 
-def score_phi(dataset: PhiDataset) -> dict[str, Any]:
-    detector = RegexPhiDetector()
+# PHI recall gate (PLAN-decision-models.md, "Acceptance gates"): >= 0.95 on names and structured IDs.
+GATED_PHI_LABELS = (
+    "name",
+    "phone",
+    "fax",
+    "email",
+    "ssn",
+    "mrn",
+    "health_plan_id",
+    "account_number",
+    "license_number",
+    "vehicle_id",
+    "device_id",
+    "url",
+    "ip_address",
+)
+
+
+def score_phi(dataset: PhiDataset, detect: Callable[[str], list[Span]] | None = None) -> dict[str, Any]:
+    """Span metrics for a PHI dataset; `detect` defaults to the regex baseline."""
+    detect = detect or RegexPhiDetector().predict
     labels = dataset.label_set.label_ids
     gold = [item.spans for item in dataset.items]
-    pred = [detector.predict(item.text) for item in dataset.items]
+    pred = [detect(item.text) for item in dataset.items]
     strict = span_report(gold, pred, labels, mode="strict")
     relaxed = span_report(gold, pred, labels, mode="relaxed")
     leaked, with_phi = leakage(gold, pred)
     touched, protected_total = over_redaction([item.protected for item in dataset.items], pred)
+    gated = {k: relaxed.per_label[k].recall for k in GATED_PHI_LABELS if relaxed.per_label[k].support}
     return {
         "kind": "phi",
         "n": len(dataset.items),
@@ -155,6 +179,8 @@ def score_phi(dataset: PhiDataset) -> dict[str, Any]:
         "over_redaction_rate": touched / protected_total if protected_total else 0.0,
         "over_redacted_spans": touched,
         "protected_spans": protected_total,
+        "gated_recall": gated,
+        "recall_gate_passed": bool(gated) and all(r >= 0.95 for r in gated.values()),
     }
 
 

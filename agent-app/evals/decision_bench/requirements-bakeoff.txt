@@ -1,0 +1,13 @@
+# Pinned environment for the Phase 2 bake-off (evals/decision_bench/bakeoff.sh). Separate from the
+# app's lock: the app pins gliner2 1.3 for its guard, while the bake-off needs gliner2 2.1's
+# classifier API and OpenDecision. Versions match the 2026-12 Phase 0 probe where they overlap.
+torch==2.12.0
+transformers==5.22.2
+gliner2==2.1.0
+tokz-opendecision==0.1.0.post1
+huggingface-hub==2.4.0
+tokenizers==0.23.3
+safetensors==0.8.0
+numpy==2.4.6
+pydantic==2.13.4
+pyyaml==6.0.3

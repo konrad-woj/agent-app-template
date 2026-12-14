@@ -1,0 +1,38 @@
+# Decision-model bake-off, Phase 2 — every candidate zero-shot on the Phase 1 gold sets, plus the
+# latency matrix (PLAN-decision-models.md, "Bake-Off Design").
+#
+# Not an evals/run.py config: it needs the model libraries, which live in a separate pinned
+# environment. Run it with:
+#   evals/decision_bench/bakeoff.sh
+#
+# Results go to evals/.runs/decision_bench/bakeoff/<stamp>/ (one JSON per model and report.md).
+# Bosun is left out (too slow for the routing gate, and its answer depends on option order).
+
+type: decision_bakeoff
+models:
+  # Tracks A and B
+  - gliner-small
+  - gliner-base
+  - decide
+  - gliguard
+  - opendecision
+  - vela
+  # Track C
+  - openmed
+  - regex+openmed
+  - gliner-base-spans
+  - vela-spans
+  - gliguard-spans
+datasets:
+  A: [routing_scope.gold.yaml, routing_tool.gold.yaml, routing_tier.gold.yaml]
+  B: [eval_claim_support.gold.yaml, eval_refusal.gold.yaml, eval_clinical_advice.gold.yaml, eval_key_points.gold.yaml]
+  C: [phi.gold.yaml]
+latency:
+  concurrency: [1, 10, 25, 50]
+  variants: [S1, S2, S3]
+  requests: 100
+  workloads:
+    A: routing_scope.gold.yaml      # short user messages
+    B: eval_claim_support.gold.yaml  # evidence plus claim
+    C: phi.gold.yaml                # notes and chat messages
+torch_threads: 4

@@ -31,7 +31,12 @@ evals/decision_bench/
 ├── metrics.py      # classification, agreement, cascade, calibration, spans, leakage, determinism, latency
 ├── baselines.py    # KeywordRouter (A), RuleJudge (B), RegexPhiDetector (C)
 ├── llm_baseline.py # LlmJudge: one LLM call per item, prompt built from the label set (A and B)
-└── run.py          # the `decision_bench` runner behind evals/run.py
+├── run.py          # the `decision_bench` runner behind evals/run.py
+├── clients/        # Phase 2: one adapter per model (GLiNER2, OpenDecision, Vela, OpenMed) and label maps
+├── serving.py      # Phase 2: S1 shared model, S2 micro-batcher, S3 worker pool
+├── loadgen.py      # Phase 2: closed-loop load at a fixed number of requests in flight
+├── bakeoff.py      # Phase 2: zero-shot quality and latency matrix -> JSON per model + report.md
+└── bakeoff.sh      # runs bakeoff.py in the pinned environment (requirements-bakeoff.txt)
 ```
 
 ## Datasets
