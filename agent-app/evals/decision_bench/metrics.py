@@ -4,7 +4,9 @@ Pure Python, no numpy, so every number can be checked by hand in tests/evals/dec
 
 Classification (Tracks A and B): accuracy, per-label precision/recall/F1, macro-F1, a confusion
 matrix, and the cascade metrics: coverage, selective accuracy and fallback rate at a confidence
-threshold, plus expected calibration error.
+threshold, plus expected calibration error. Track B adds agreement with the gold labels as
+Cohen's kappa (quadratic-weighted for ordinal scores) and, for scores, mean absolute error and
+within-one accuracy.
 
 Spans (Track C): strict (same offsets and label) and relaxed (overlapping, same label)
 precision/recall/F1 per label; document leakage rate (any gold PHI character left unredacted,
@@ -20,6 +22,7 @@ import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Literal
 
 from evals.decision_bench.schemas import Span
 
@@ -169,6 +172,64 @@ def expected_calibration_error(confidences: Sequence[float], correct: Sequence[b
         bins[min(int(conf * n_bins), n_bins - 1)].append((conf, ok))
     total = len(confidences)
     return sum(len(b) / total * abs(sum(c for c, _ in b) / len(b) - sum(ok for _, ok in b) / len(b)) for b in bins if b)
+
+
+def cohens_kappa(
+    gold: Sequence[str],
+    pred: Sequence[str],
+    labels: Sequence[str],
+    weights: Literal["none", "linear", "quadratic"] = "none",
+) -> float | None:
+    """Cohen's kappa between gold and predicted labels, over items whose prediction is a label.
+
+    Abstentions are left out (report coverage beside it). For an ordinal scale pass `labels` in
+    order, lowest first, with linear or quadratic weights. None when fewer than two items remain
+    or chance agreement is total (every item in one category on both sides).
+    """
+    if len(gold) != len(pred):
+        raise ValueError(f"gold has {len(gold)} items, pred has {len(pred)}")
+    index = {label: i for i, label in enumerate(labels)}
+    pairs = [(index[g], index[p]) for g, p in zip(gold, pred, strict=True) if p in index]
+    k = len(labels)
+    if len(pairs) < 2 or k < 2:
+        return None
+
+    def weight(i: int, j: int) -> float:
+        if weights == "none":
+            return 0.0 if i == j else 1.0
+        d = abs(i - j) / (k - 1)
+        return d if weights == "linear" else d * d
+
+    n = len(pairs)
+    gold_counts = Counter(i for i, _ in pairs)
+    pred_counts = Counter(j for _, j in pairs)
+    observed = sum(weight(i, j) for i, j in pairs) / n
+    expected = sum(gold_counts[i] * pred_counts[j] * weight(i, j) for i in range(k) for j in range(k)) / (n * n)
+    return None if expected == 0 else 1.0 - observed / expected
+
+
+@dataclass
+class OrdinalReport:
+    mean_absolute_error: float | None  # in scale steps, over answered items
+    within_one: float | None  # fraction of answered items off by at most one step
+    answered: int
+    n: int
+
+
+def ordinal_report(gold: Sequence[str], pred: Sequence[str], labels: Sequence[str]) -> OrdinalReport:
+    """Distance metrics for an ordered scale (labels lowest first); abstentions are left out."""
+    if len(gold) != len(pred):
+        raise ValueError(f"gold has {len(gold)} items, pred has {len(pred)}")
+    index = {label: i for i, label in enumerate(labels)}
+    diffs = [abs(index[g] - index[p]) for g, p in zip(gold, pred, strict=True) if p in index]
+    if not diffs:
+        return OrdinalReport(None, None, 0, len(gold))
+    return OrdinalReport(
+        mean_absolute_error=sum(diffs) / len(diffs),
+        within_one=sum(d <= 1 for d in diffs) / len(diffs),
+        answered=len(diffs),
+        n=len(gold),
+    )
 
 
 def wilson_interval(successes: int, n: int, z: float = 1.96) -> tuple[float, float]:

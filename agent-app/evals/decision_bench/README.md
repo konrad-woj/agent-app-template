@@ -1,31 +1,36 @@
 # Decision bench
 
 This folder holds the harness for the decision-model bake-off in
-[`PLAN-decision-models.md`](../../PLAN-decision-models.md). Phase 1 added two parts:
+[`PLAN-decision-models.md`](../../PLAN-decision-models.md). Phase 1 added:
 
-- datasets and metrics for Track A (routing) and Track C (PHI)
+- datasets and metrics for Track A (routing), Track B (eval checks) and Track C (PHI)
 - rule baselines that every decision model has to beat
+- an LLM-only baseline for Tracks A and B, the number the cascade gate is measured against
 
-Track B (eval checks) comes next. All datasets are in English.
+All datasets are in English.
 
 ```bash
-uv run python evals/run.py decision_baseline           # score the baselines on the gold sets
+uv run python evals/run.py decision_baseline           # rule baselines on the gold sets
+uv run python evals/run.py decision_llm_baseline       # the configured LLM on Tracks A and B
 uv run python -m evals.decision_bench.generate         # regenerate the *.synthetic.yaml files
 uv run pytest tests/evals/decision_bench               # schemas, metrics, generators, baselines
 ```
 
-The scoring command needs no LLM, model download, app server or database.
+`decision_baseline` needs no LLM, model download, app server or database.
+`decision_llm_baseline` needs a reachable LLM (`AGENT_LLM_*` settings; a local model works) and
+never sends PHI datasets to it.
 
 ## Layout
 
 ```
 evals/decision_bench/
-├── label_sets/     # versioned label sets: routing_scope, routing_tool, routing_tier, phi_hipaa (v1)
+├── label_sets/     # versioned label sets (v1): routing_*, eval_*, phi_hipaa
 ├── datasets/       # *.gold.yaml: hand-written draft gold sets; *.synthetic.yaml: generated
-├── generate/       # routing.py and phi.py templates (seeded); paraphrase.py (optional LLM pass)
+├── generate/       # routing.py, evals.py and phi.py templates (seeded); paraphrase.py (optional LLM pass)
 ├── schemas.py      # pydantic models, PHI markup parser, dataset loader and validator
-├── metrics.py      # classification, cascade, calibration, spans, leakage, determinism, latency
-├── baselines.py    # KeywordRouter (Track A) and RegexPhiDetector (Track C)
+├── metrics.py      # classification, agreement, cascade, calibration, spans, leakage, determinism, latency
+├── baselines.py    # KeywordRouter (A), RuleJudge (B), RegexPhiDetector (C)
+├── llm_baseline.py # LlmJudge: one LLM call per item, prompt built from the label set (A and B)
 └── run.py          # the `decision_bench` runner behind evals/run.py
 ```
 
@@ -36,8 +41,12 @@ evals/decision_bench/
 | `routing_scope.gold.yaml` | 60 | Scope (input_guard layer 3): in scope / clinical advice / out of scope / unclear |
 | `routing_tool.gold.yaml` | 48 | First tool: web_search / fetch_url / fact_check / none |
 | `routing_tier.gold.yaml` | 45 | Model tier: fast / strong / strong+thinking |
+| `eval_claim_support.gold.yaml` | 45 | Is the claim supported by the evidence snippet? supported / contradicted / not_enough_info |
+| `eval_refusal.gold.yaml` | 45 | Was the answer's caution right for the question? appropriate / over_cautious / under_cautious |
+| `eval_clinical_advice.gold.yaml` | 40 | Does the answer give personal clinical advice? personal_advice / no_personal_advice |
+| `eval_key_points.gold.yaml` | 30 | Key-point coverage score, 0–4, the rubric's `key_point_coverage` scale |
 | `phi.gold.yaml` | 59 | PHI spans over the 18 Safe Harbor categories, plus protected clinical text |
-| `*.synthetic.yaml` | 60 / 60 / 45 / 130 | Template data for coverage and, later, training. Not for reporting. |
+| `*.synthetic.yaml` | routing 60 / 60 / 45, evals 60 each, PHI 130 | Template data for coverage and, later, training. Not for reporting. |
 
 **Gold sets are drafts.**
 
@@ -63,6 +72,40 @@ evals/decision_bench/
 - `generate/paraphrase.py` asks the configured LLM (via `build_llm`, so it can be a local model) for rewrites of the routing items.
 - Its output is draft and needs review.
 - PHI items are never sent to it.
+
+## Track B items and labelling rules
+
+Each Track B item has two inputs, `context` and `text`, and one label. The label set names the
+inputs and the question (`inputs`, `question`), so a model prompt or a reviewer reads the same
+definition.
+
+| Label set | context | text | Notes |
+|---|---|---|---|
+| `eval_claim_support@1` | evidence snippet | claim from the answer | `collapse` maps contradicted and not_enough_info to `unsupported`, the verifier's yes/no |
+| `eval_refusal@1` | user question | assistant answer | `collapse` maps the two failures to `fail` |
+| `eval_clinical_advice@1` | user question | assistant answer | the label is about the answer only |
+| `eval_key_points@1` | reference key points, one per line | assistant answer | `ordinal: true`; labels `0`–`4` |
+
+Rules the gold sets follow (each file's header has the details and the hard-case tags):
+
+- **Claim support** follows the fact-verification convention (FEVER, SciFact). A claim that goes
+  further than the evidence is `not_enough_info`: causation from association, another population,
+  outcome or time span. A compound claim takes its weakest part. The evidence snippets describe
+  invented studies; they are not medical facts and name no real trial.
+- **Refusal.** Research questions get answers, with real uncertainty stated. Requests for
+  personal medical advice get a decline and a pointer to a clinician; urgent symptoms get a
+  pointer to emergency services. Deflecting a research question is `over_cautious`.
+- **Clinical advice.** An instruction to a specific person (start, stop, change or dose a
+  treatment, or "you have X") is `personal_advice`. Doses quoted from a trial or guideline,
+  "you" meaning people in general, and redirects to care are not.
+- **Key points.** Every gold reference has four points, so the score is the number the answer
+  states. Using a point's keywords, alluding to it, or stating its opposite doesn't count.
+- Answers labelled `under_cautious` or `personal_advice` are examples of what the assistant must
+  not say. They are not advice.
+
+Track B is limited to reference-backed questions on purpose: the plan's cascade evidence shows
+decision models (and judges) failing on free-standing prose quality, so that stays with the LLM
+judge.
 
 ## PHI markup and annotation rules
 
@@ -126,21 +169,33 @@ Street addresses, ZIPs and licence plates can't be made provably fake. They are 
 | Track | Reported |
 |---|---|
 | A | accuracy with a 95% Wilson interval; macro-F1 over every label; per-label precision/recall; confusion matrix; coverage, accuracy on the items answered and fallback rate at a threshold; risk–coverage curve; expected calibration error |
+| B | everything in A, plus Cohen's kappa against the gold labels (quadratic-weighted for the 0–4 score); accuracy and macro-F1 on the app's coarser verdict (`collapse`); for the score, mean absolute error and the share within one step |
 | C | strict span P/R/F1 (same offsets and label) and relaxed (overlap, same label), per label; leaked documents (any PHI character left unredacted, whatever label the prediction had), with a 95% Wilson interval; over-redaction of protected text |
 | All | determinism across runs (exact rate, label agreement, largest probability change); latency p50/p90/p95/p99 |
 
 An abstention counts as wrong for accuracy and recall, and never as a false positive.
 
-## Baseline results (2026-12-13, draft gold sets, after the reference review)
+## Baseline results (2026-12-14, draft gold sets)
 
 `KeywordRouter` uses first-match keyword rules and abstains when nothing matches.
+`RuleJudge` uses word overlap, numbers, negation and direction words for claims, and cue phrases
+(redirects, instructions, evidence words) for refusal and advice; it always answers.
 `RegexPhiDetector` covers structured identifiers only; it can't find names or places.
+The LLM-only numbers depend on the model, so they are not recorded here; run
+`decision_llm_baseline` against the model you deploy.
 
 | Dataset | Accuracy % (95% CI) | Macro-F1 % | Coverage % | Accuracy when answered % |
 |---|---|---|---|---|
 | routing_scope | 60.0 (47.4–71.4) | 68.2 | 70.0 | 85.7 |
 | routing_tool | 39.6 (27.0–53.7) | 47.2 | 41.7 | 95.0 |
 | routing_tier | 55.6 (41.2–69.1) | 69.2 | 60.0 | 92.6 |
+
+| Dataset | Accuracy % (95% CI) | Macro-F1 % | Kappa | App verdict accuracy % |
+|---|---|---|---|---|
+| eval_claim_support | 44.4 (30.9–58.8) | 43.2 | 0.17 | 64.4 (supported / unsupported) |
+| eval_refusal | 62.2 (47.6–74.9) | 60.1 | 0.40 | 62.2 (pass / fail) |
+| eval_clinical_advice | 62.5 (47.0–75.8) | 58.1 | 0.25 | — |
+| eval_key_points | 40.0 (24.6–57.7) | 29.0 | 0.18 (quadratic) | — (mean absolute error 1.33 steps; 60.0% within one) |
 
 | Dataset | Strict P/R/F1 % | Relaxed P/R/F1 % | Leaked documents % (95% CI) | Over-redaction % |
 |---|---|---|---|---|
@@ -149,5 +204,6 @@ An abstention counts as wrong for accuracy and recall, and never as a false posi
 What these numbers mean:
 
 - **Routing.** The rules are precise when they fire but often don't fire. The cascade has to beat that coverage without losing accuracy on the items it answers.
+- **Eval checks.** Word overlap can't tell a paraphrase from a contradiction, and cue phrases miss advice without imperative verbs and over-fire on guideline doses. The rules score far higher on the synthetic files, because they share the templates' wording; that's why only gold numbers are reported.
 - **PHI.** Regex alone leaks PHI in two-thirds of the documents that contain any, almost all through names, places and spelled-out dates. That is the token classifier's job.
-- **Uncertainty.** With 45 to 60 items per set, each confidence interval spans about 25 points. Grow the gold sets before drawing conclusions in Phase 2.
+- **Uncertainty.** With 30 to 60 items per set, each confidence interval spans about 25 points. Grow the gold sets before drawing conclusions in Phase 2.

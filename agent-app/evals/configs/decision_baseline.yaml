@@ -13,4 +13,8 @@ datasets:
   - routing_scope.gold.yaml
   - routing_tool.gold.yaml
   - routing_tier.gold.yaml
+  - eval_claim_support.gold.yaml
+  - eval_refusal.gold.yaml
+  - eval_clinical_advice.gold.yaml
+  - eval_key_points.gold.yaml
   - phi.gold.yaml

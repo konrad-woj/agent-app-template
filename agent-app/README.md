@@ -430,6 +430,8 @@ uv run python evals/guardrail_redteam.py --include-multiturn  # script directly 
 uv run task experiment                                       # = evals/run.py exp_baseline
 
 # Decision-model bake-off, Phase 1 (PLAN-decision-models.md): rule baselines on the draft gold sets
-# for routing (Track A) and PHI (Track C). Nothing else needed. See evals/decision_bench/README.md.
+# for routing (Track A), eval checks (Track B) and PHI (Track C). Nothing else needed.
+# The LLM-only baseline for Tracks A and B needs a reachable LLM. See evals/decision_bench/README.md.
 uv run python evals/run.py decision_baseline
+uv run python evals/run.py decision_llm_baseline
 ```

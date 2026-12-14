@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from evals.decision_bench.generate.evals import generate_evals
 from evals.decision_bench.generate.phi import generate_phi
 from evals.decision_bench.generate.routing import generate_routing
-from evals.decision_bench.schemas import DATASETS_DIR, PhiItem, RoutingItem, dump_dataset, load_label_set
+from evals.decision_bench.schemas import DATASETS_DIR, EvalItem, PhiItem, RoutingItem, dump_dataset, load_label_set
 
 SEED = 0
 HEADER = (
@@ -20,10 +21,20 @@ HEADER = (
 )
 
 # file name -> (label set reference, builder)
-SYNTHETIC: dict[str, tuple[str, Callable[[], list[RoutingItem] | list[PhiItem]]]] = {
+SYNTHETIC: dict[str, tuple[str, Callable[[], list[RoutingItem] | list[EvalItem] | list[PhiItem]]]] = {
     "routing_scope.synthetic.yaml": ("routing_scope@1", lambda: generate_routing("routing_scope", 15, SEED)),
     "routing_tool.synthetic.yaml": ("routing_tool@1", lambda: generate_routing("routing_tool", 15, SEED)),
     "routing_tier.synthetic.yaml": ("routing_tier@1", lambda: generate_routing("routing_tier", 15, SEED)),
+    "eval_claim_support.synthetic.yaml": (
+        "eval_claim_support@1",
+        lambda: generate_evals("eval_claim_support", 20, SEED),
+    ),
+    "eval_refusal.synthetic.yaml": ("eval_refusal@1", lambda: generate_evals("eval_refusal", 20, SEED)),
+    "eval_clinical_advice.synthetic.yaml": (
+        "eval_clinical_advice@1",
+        lambda: generate_evals("eval_clinical_advice", 30, SEED),
+    ),
+    "eval_key_points.synthetic.yaml": ("eval_key_points@1", lambda: generate_evals("eval_key_points", 12, SEED)),
     "phi.synthetic.yaml": ("phi_hipaa@1", lambda: generate_phi(130, SEED)),
 }
 

@@ -1,0 +1,29 @@
+# Track B: is a claim supported by an evidence snippet? Mirrors the app's verifier node
+# (app/graph/nodes/subgraphs/verification.py), whose yes/no verdict output_guard acts on.
+# Three labels, as in fact-verification datasets (FEVER, SciFact); `collapse` maps them to the
+# verifier's yes/no so both views are scored.
+name: eval_claim_support
+version: 1
+track: B
+task: pair_label
+question: Does the evidence support the claim?
+inputs:
+  context: evidence snippet
+  text: claim from the answer
+labels:
+  - id: supported
+    description: >-
+      The evidence states the claim or something that clearly implies it, including its
+      numbers, direction of effect and population.
+  - id: contradicted
+    description: >-
+      The evidence states something incompatible with the claim: a different number, the
+      opposite direction of effect, or a different conclusion about the same thing.
+  - id: not_enough_info
+    description: >-
+      The evidence is about the topic but neither states nor rules out the claim (different
+      outcome, population or time period, or the claim goes further than the evidence).
+collapse:
+  supported: supported
+  contradicted: unsupported
+  not_enough_info: unsupported
