@@ -1,6 +1,6 @@
 # Plan: Decision Models (CPU) for Routing, Evals and PHI — with LLM Fallback
 
-Status: **research complete (landscape re-checked 2026-12-04), bake-off not started.** Nothing in `app/` or `evals/` has changed yet.
+Status: **Phases 0–2 done (2026-12-14); Phase 2 latency on the Mac and the LLM-only baseline still to run.** Nothing in `app/` has changed; the harness is in `evals/decision_bench/`.
 
 ## Table of Contents
 
@@ -257,6 +257,7 @@ evals/decision_bench/
 ### Phase 2 — Zero-shot bake-off
 - Run the matrix zero-shot; serving variants S1–S3; produce the report.
 - **Done when:** the report shows per-track winners (or "no model clears the gate") with latency at 1/10/25/50.
+- **Status (2026-12-14): done on Linux x86 (4 vCPUs), without Bosun.** Results in the [Phase 2 note](../docs/research/2026-12-decision-models-phase2.md). Zero-shot leaders: Vela 0.3B for routing (80–96% accuracy against 40–60% for the rules), refusal fit and clinical advice; regex followed by OpenMed-PII for PHI (passes the recall gate, 21.7% of documents still leak a character). No model beats the rules on key-point coverage, and none is good on claim support. No model meets p95 ≤ 200 ms at concurrency 25 on that machine: it needs about 125 req/s, and the best is about 10 req/s for Vela and 74 req/s for OpenMed. Still to run on the Mac: the latency matrix (`evals/decision_bench/bakeoff.sh`) and `decision_llm_baseline`, which the quality gate needs.
 
 ### Phase 3 — Fine-tune and calibrate
 - LoRA adapters for the top two models per track; calibrate gates; re-run the matrix.

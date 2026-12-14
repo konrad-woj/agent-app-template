@@ -212,3 +212,33 @@ What these numbers mean:
 - **Eval checks.** Word overlap can't tell a paraphrase from a contradiction, and cue phrases miss advice without imperative verbs and over-fire on guideline doses. The rules score far higher on the synthetic files, because they share the templates' wording; that's why only gold numbers are reported.
 - **PHI.** Regex alone leaks PHI in two-thirds of the documents that contain any, almost all through names, places and spelled-out dates. That is the token classifier's job.
 - **Uncertainty.** With 30 to 60 items per set, each confidence interval spans about 25 points. Grow the gold sets before drawing conclusions in Phase 2.
+
+## Phase 2 zero-shot bake-off
+
+`bakeoff.py` runs every model in [`evals/configs/decision_zero_shot.yaml`](../configs/decision_zero_shot.yaml)
+on the gold sets, one item at a time, then measures latency for each serving variant at 1, 10, 25 and 50
+requests in flight: S1, one shared model with 4 calls in flight, the app's pattern; S2, a micro-batcher
+with at most 16 items and a 5 ms wait; S3, two worker processes. It writes one JSON per model and a
+`report.md`.
+
+The models need newer libraries than the app (gliner2 2.1 instead of 1.3), so `bakeoff.sh` runs them
+in their own pinned environment (`requirements-bakeoff.txt`) through `uv run --no-project`; the app's
+lock is untouched. It is not an `evals/run.py` config.
+
+```bash
+evals/decision_bench/bakeoff.sh                                   # every model, full latency matrix
+evals/decision_bench/bakeoff.sh --models vela openmed --skip-latency
+evals/decision_bench/bakeoff.sh --out evals/.runs/decision_bench/bakeoff/run1 --resume  # continue a run
+evals/decision_bench/bakeoff.sh --out evals/.runs/decision_bench/bakeoff/run1 --report-only
+```
+
+The first run downloads several GB of models. Once they are cached, set `HF_HUB_OFFLINE=1`. If a
+download stalls at 0 bytes behind a proxy, set `HF_HUB_DISABLE_XET=1`. The full matrix took about
+80 minutes on 4 vCPUs.
+
+Results from 2026-12-14 on a 4-vCPU Linux container are in
+[the Phase 2 note](../../../docs/research/2026-12-decision-models-phase2.md), with the
+[full report](../../../docs/research/2026-12-decision-models-phase2-report.md). In short:
+Vela 0.3B leads on routing, refusal fit and clinical advice; regex followed by OpenMed leads on PHI and
+passes the recall gate; no model does better than the rules on key-point coverage; and no model meets
+p95 ≤ 200 ms at 25 requests in flight on that machine. The LLM-only baseline is still to be run.
