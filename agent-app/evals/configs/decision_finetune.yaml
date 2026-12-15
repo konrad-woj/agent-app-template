@@ -1,0 +1,39 @@
+# Decision-model bake-off, Phase 3 — fine-tuning on synthetic data (PLAN-decision-models.md,
+# "Fine-Tuning Strategy"). Not an evals/run.py config; run it in the bake-off environment:
+#   uv run python -m evals.decision_bench.generate.teacher --per-label 200   # training data (needs an LLM)
+#   evals/decision_bench/finetune.sh                                       # train
+#   evals/decision_bench/bakeoff.sh --config evals/configs/decision_finetuned.yaml
+#
+# Models go to evals/.runs/decision_bench/finetune/<model>/. Gold sets are never trained on.
+
+type: decision_finetune
+data: teacher          # datasets/<label set>.teacher.yaml; `synthetic` (templates) for a pipeline check
+label_sets:
+  - routing_scope@1
+  - routing_tool@1
+  - routing_tier@1
+  - eval_claim_support@1
+  - eval_refusal@1
+  - eval_clinical_advice@1
+  - eval_key_points@1
+val_share: 0.1         # per label; early stopping only
+seed: 0
+torch_threads: 4
+gliner:
+  # One LoRA adapter per model, shared by every label set (r=8, alpha=16, the GLiNER2 recipe).
+  models: [gliner-small, gliner-base, decide]
+  epochs: 5
+  batch_size: 8
+  lora_r: 8
+  lora_alpha: 16
+  encoder_lr: 1.0e-4
+  task_lr: 5.0e-4
+  patience: 2
+deberta:
+  # The control: a classifier head per label set. Track A is what the plan requires; Track B is
+  # trained too, as a cross-encoder reference.
+  epochs: 5
+  batch_size: 16
+  lr: 3.0e-5
+  max_length: 256
+  patience: 2

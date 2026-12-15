@@ -120,6 +120,11 @@ def score_labels(dataset: RoutingDataset | EvalDataset, predict: Predictor) -> d
         # the cascade view at 50% fallback; meaningless when every confidence is the same (rules)
         "accuracy_at_50_coverage": accuracy_at_coverage(gold, preds, 0.5) if len({c for c, _ in scored}) > 1 else None,
         "errors": errors,
+        # every item's answer, so the cascade (cascade.py) can join a decision model's run with the LLM's
+        "predictions": [
+            {"id": item.id, "label": p.label, "confidence": p.confidence}
+            for item, p in zip(dataset.items, preds, strict=True)
+        ],
     }
     if label_set.ordinal:
         result["ordinal"] = dataclasses.asdict(ordinal_report(gold, pred_labels, labels))

@@ -1,6 +1,6 @@
 # Plan: Decision Models (CPU) for Routing, Evals and PHI — with LLM Fallback
 
-Status: **Phases 0–2 done (2026-12-14); Phase 2 latency on the Mac and the LLM-only baseline still to run.** Nothing in `app/` has changed; the harness is in `evals/decision_bench/`.
+Status: **Phases 0–2 done (2026-12-14); Phase 3 tooling done (2026-12-15), training waits for teacher-LLM data from the Mac.** Nothing in `app/` has changed; the harness is in `evals/decision_bench/`.
 
 ## Table of Contents
 
@@ -262,6 +262,7 @@ evals/decision_bench/
 ### Phase 3 — Fine-tune and calibrate
 - LoRA adapters for the top two models per track; calibrate gates; re-run the matrix.
 - **Done when:** cascade metrics (selective accuracy, fallback rate, end-to-end accuracy) are reported against the acceptance gates.
+- **Status (2026-12-15): tooling done; training waits for teacher data.** Built: a teacher-LLM generator for Tracks A and B (`generate/teacher.py`; run it on the Mac), LoRA fine-tuning of GLiNER2.5 small, base and Decide (one adapter per model, shared by every label set) and the DeBERTa-v3-small control (`finetune.py`), and the cascade scorer with cross-fitted thresholds (`cascade.py`). Checked end to end on Linux using the template data, a pipeline check only. Track C (OpenMed) and fine-tuning recipes for Vela and OpenDecision come later. Steps are in the [decision bench README](evals/decision_bench/README.md#phase-3-fine-tuning).
 
 ### Phase 4 — Integrate behind flags
 - `AGENT_DECISION_*` settings; wire winners into `input_guard` layer 3, a route step, `output_guard`/input PHI, and the `decision_judge` evaluator; keep the LLM path as the default when the flag is off.

@@ -1,0 +1,26 @@
+# Decision-model bake-off, Phase 3 — the fine-tuned models on the Phase 1 gold sets, with the best
+# zero-shot model (Vela) as the reference, plus the latency matrix. Train first (decision_finetune.yaml).
+#
+#   evals/decision_bench/bakeoff.sh --config evals/configs/decision_finetuned.yaml
+#
+# Then the cascade against the LLM-only run (evals/run.py decision_llm_baseline):
+#   uv run python -m evals.decision_bench.cascade --model <run>/*.json --llm <llm run>.json
+
+type: decision_bakeoff
+models:
+  - gliner-small-ft
+  - gliner-base-ft
+  - decide-ft
+  - deberta
+  - vela
+datasets:
+  A: [routing_scope.gold.yaml, routing_tool.gold.yaml, routing_tier.gold.yaml]
+  B: [eval_claim_support.gold.yaml, eval_refusal.gold.yaml, eval_clinical_advice.gold.yaml, eval_key_points.gold.yaml]
+latency:
+  concurrency: [1, 10, 25, 50]
+  variants: [S1, S2, S3]
+  requests: 100
+  workloads:
+    A: routing_scope.gold.yaml
+    B: eval_claim_support.gold.yaml
+torch_threads: 4

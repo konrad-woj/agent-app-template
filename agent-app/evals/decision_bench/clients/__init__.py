@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import importlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from evals.decision_bench.metrics import Prediction
@@ -63,6 +64,17 @@ class ModelSpec:
     note: str = ""
 
 
+# Where finetune.py writes Phase 3 models: one folder per model key (gitignored, like every run).
+FINETUNE_DIR = Path(__file__).resolve().parents[2] / ".runs" / "decision_bench" / "finetune"
+
+# Phase 3: GLiNER2.5 models that finetune.py trains a LoRA adapter for (one adapter per model,
+# shared by every Track A and B label set, since GLiNER2 reads the question and labels as input).
+FINETUNABLE = {
+    "gliner-small": "fastino/gliner2.5-small-v1",
+    "gliner-base": "fastino/gliner2.5-base-v1",
+    "decide": "fastino/GLiNER2.5-Decide",
+}
+
 # Pinned by revision where Phase 0 reviewed remote code (Vela); the others load library code only.
 MODELS: dict[str, ModelSpec] = {
     spec.key: spec
@@ -103,6 +115,23 @@ MODELS: dict[str, ModelSpec] = {
             "evals.decision_bench.clients.vela:VelaClassifier",
             {"model_id": "vllm-sr/Vela-2.0-0.3B", "revision": "d6f03aa9baca4f9017fa8f8e9c2764d3bed3f409"},
             frozenset({"A", "B"}),
+        ),
+        *(
+            ModelSpec(
+                f"{key}-ft",
+                "evals.decision_bench.clients.gliner:GlinerClassifier",
+                {"model_id": model_id, "adapter": str(FINETUNE_DIR / key / "adapter")},
+                frozenset({"A", "B"}),
+                "Phase 3: LoRA adapter from finetune.py",
+            )
+            for key, model_id in FINETUNABLE.items()
+        ),
+        ModelSpec(
+            "deberta",
+            "evals.decision_bench.clients.deberta:DebertaClassifier",
+            {"run_dir": str(FINETUNE_DIR / "deberta")},
+            frozenset({"A", "B"}),
+            "Phase 3 control: DeBERTa-v3-small with a classifier head per label set, from finetune.py",
         ),
         ModelSpec(
             "openmed",

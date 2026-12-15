@@ -1,4 +1,4 @@
-"""Zero-shot bake-off — Phase 2 of PLAN-decision-models.md.
+"""Decision-model bake-off — Phases 2 (zero-shot) and 3 (fine-tuned) of PLAN-decision-models.md.
 
 For each model in the config:
 
@@ -16,6 +16,9 @@ Runs in the pinned bake-off environment, not the app's (see the README, "Phase 2
 
     evals/decision_bench/bakeoff.sh                      # every model in decision_zero_shot.yaml
     evals/decision_bench/bakeoff.sh --models vela,openmed --skip-latency
+    evals/decision_bench/bakeoff.sh --config evals/configs/decision_finetuned.yaml   # Phase 3
+
+The quality gate needs the LLM-only run: cascade.py joins a model JSON from here with it.
 """
 
 from __future__ import annotations
@@ -309,15 +312,20 @@ def _gate_cell(model_latency: list[dict[str, Any]], track: Track) -> tuple[float
     return best
 
 
+def _fine_tuned(models: list[dict[str, Any]]) -> bool:
+    return any(m["model"].endswith("-ft") or m["model"] == "deberta" for m in models)
+
+
 def render_report(models: list[dict[str, Any]], rules: dict[str, dict[str, Any]], env: dict[str, Any]) -> str:
+    title = "Phase 3 fine-tuned bake-off" if _fine_tuned(models) else "Phase 2 zero-shot bake-off"
     lines = [
-        "# Decision bench — Phase 2 zero-shot bake-off",
+        f"# Decision bench — {title}",
         "",
         f"Run on {env['cpu']} ({env['cpus']} CPUs, {env['platform']}); "
         + ", ".join(f"{k} {v}" for k, v in env["packages"].items() if v),
         "",
-        "Draft gold sets (not yet reviewed). Quality is measured one item at a time. The LLM-only baseline",
-        "is pending, so the quality gate (within 2 points of LLM-only at ≤ 50% fallback) can't be judged yet;",
+        "Draft gold sets (not yet reviewed). Quality is measured one item at a time. The quality gate",
+        "(within 2 points of LLM-only at ≤ 50% fallback) needs the LLM-only run: see `cascade.py`.",
         "`accuracy at 50% coverage` is the accuracy on the half of the items each model is most confident about.",
         "",
     ]
@@ -353,7 +361,7 @@ def render_report(models: list[dict[str, Any]], rules: dict[str, dict[str, Any]]
                     f"| {r['item_latency_ms']['p50']:.0f} |"
                 )
         lines.append("")
-        lines += _summary(models, track)
+        lines += _summary(models, track, "Leader" if _fine_tuned(models) else "Zero-shot leader")
     phi_rows = [(m, r) for m in models for r in m["results"] if r["track"] == "C"]
     if phi_rows:
         lines += [
@@ -385,8 +393,8 @@ def render_report(models: list[dict[str, Any]], rules: dict[str, dict[str, Any]]
     return "\n".join(lines)
 
 
-def _summary(models: list[dict[str, Any]], track: Track) -> list[str]:
-    """The track's zero-shot leader and whether it clears what can be checked now."""
+def _summary(models: list[dict[str, Any]], track: Track, heading: str = "Zero-shot leader") -> list[str]:
+    """The track's leader and whether it clears what can be checked from this run."""
     scored = []
     for m in models:
         results = [r for r in m["results"] if r["track"] == track]
@@ -413,11 +421,11 @@ def _summary(models: list[dict[str, Any]], track: Track) -> list[str]:
         + f" the {LATENCY_GATE_MS:.0f} ms gate"
     )
     quality_note = (
-        "quality gate pending the LLM-only baseline"
+        "quality gate: see cascade.py with the LLM-only run"
         if passed is None
         else ("passes" if passed else "fails") + " the PHI recall gate"
     )
-    return [f"**Zero-shot leader ({measure}): {name}** — {latency_note}; {quality_note}.", ""]
+    return [f"**{heading} ({measure}): {name}** — {latency_note}; {quality_note}.", ""]
 
 
 def _latency_section(models: list[dict[str, Any]]) -> list[str]:
@@ -472,7 +480,7 @@ def rebuild_report(out: Path, cfg: BakeoffConfig) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Phase 2 zero-shot bake-off.")
+    parser = argparse.ArgumentParser(description="Decision-model bake-off (Phase 2 zero-shot, Phase 3 fine-tuned).")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--models", help="comma-separated subset of the config's models")
     parser.add_argument("--out", type=Path, help="results folder (default: a new timestamped folder)")
