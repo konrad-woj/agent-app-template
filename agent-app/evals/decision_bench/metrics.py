@@ -152,6 +152,29 @@ def selective_report(gold: Sequence[str], preds: Sequence[Prediction], threshold
     )
 
 
+def accuracy_at_coverage(gold: Sequence[str], preds: Sequence[Prediction], coverage: float) -> float | None:
+    """Accuracy on the `coverage` share of items the model is most confident about.
+
+    The cascade view without a fitted threshold: at coverage 0.5 the gate keeps the most
+    confident half and sends the rest to the LLM. Abstentions and missing confidences rank last.
+    Ties keep dataset order. None when no item is kept.
+    """
+    if len(gold) != len(preds):
+        raise ValueError(f"gold has {len(gold)} items, preds has {len(preds)}")
+    if not 0.0 < coverage <= 1.0:
+        raise ValueError(f"coverage {coverage} must be in (0, 1]")
+
+    def rank(i: int) -> float:
+        p = preds[i]
+        return -1.0 if p.label == ABSTAIN or p.confidence is None else p.confidence
+
+    keep = sorted(range(len(gold)), key=lambda i: -rank(i))[: math.floor(coverage * len(gold))]
+    kept = [i for i in keep if preds[i].label != ABSTAIN]
+    if not keep:
+        return None
+    return sum(gold[i] == preds[i].label for i in kept) / len(keep)
+
+
 def risk_coverage(
     gold: Sequence[str], preds: Sequence[Prediction], thresholds: Sequence[float]
 ) -> list[SelectiveReport]:
