@@ -29,6 +29,19 @@ gliner:
   encoder_lr: 1.0e-4
   task_lr: 5.0e-4
   patience: 2
+vela:
+  # Our own recipe (no official one): LoRA on the encoder, choice heads trained in full, options
+  # shuffled and 10% of gold options dropped with [ABS] as the target (TRAINING.md's resampling).
+  enabled: true
+  epochs: 3
+  batch_size: 8
+  lora_r: 8
+  lora_alpha: 16
+  lora_lr: 2.0e-4
+  head_lr: 1.0e-4
+  shuffle_options: true
+  abstain_drop: 0.1
+  patience: 1
 deberta:
   # The control: a classifier head per label set. Track A is what the plan requires; Track B is
   # trained too, as a cross-encoder reference.
