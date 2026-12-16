@@ -25,8 +25,8 @@ never sends PHI datasets to it.
 ```
 evals/decision_bench/
 ├── label_sets/     # versioned label sets (v1): routing_*, eval_*, phi_hipaa
-├── datasets/       # *.gold.yaml: hand-written draft gold sets; *.synthetic.yaml: generated
-├── generate/       # routing.py, evals.py and phi.py templates (seeded); paraphrase.py (optional LLM pass)
+├── datasets/       # *.gold.yaml: draft gold sets; *.synthetic.yaml: templates; *.teacher.yaml: teacher LLM
+├── generate/       # routing.py, evals.py, phi.py templates; paraphrase.py; teacher.py (Phase 3 training data)
 ├── schemas.py      # pydantic models, PHI markup parser, dataset loader and validator
 ├── metrics.py      # classification, agreement, cascade, calibration, spans, leakage, determinism, latency
 ├── baselines.py    # KeywordRouter (A), RuleJudge (B), RegexPhiDetector (C)
@@ -35,8 +35,11 @@ evals/decision_bench/
 ├── clients/        # Phase 2: one adapter per model (GLiNER2, OpenDecision, Vela, OpenMed) and label maps
 ├── serving.py      # Phase 2: S1 shared model, S2 micro-batcher, S3 worker pool
 ├── loadgen.py      # Phase 2: closed-loop load at a fixed number of requests in flight
-├── bakeoff.py      # Phase 2: zero-shot quality and latency matrix -> JSON per model + report.md
-└── bakeoff.sh      # runs bakeoff.py in the pinned environment (requirements-bakeoff.txt)
+├── bakeoff.py      # Phases 2 and 3: quality and latency matrix -> JSON per model + report.md
+├── bakeoff.sh      # runs bakeoff.py in the pinned environment (requirements-bakeoff.txt)
+├── finetune.py     # Phase 3: GLiNER2.5 LoRA adapters and the DeBERTa control, on synthetic data
+├── finetune.sh     # runs finetune.py in the same pinned environment
+└── cascade.py      # Phase 3: model first, LLM on low confidence; cross-fitted threshold, quality gate
 ```
 
 ## Datasets
@@ -242,3 +245,49 @@ Results from 2026-12-14 on a 4-vCPU Linux container are in
 Vela 0.3B leads on routing, refusal fit and clinical advice; regex followed by OpenMed leads on PHI and
 passes the recall gate; no model does better than the rules on key-point coverage; and no model meets
 p95 ≤ 200 ms at 25 requests in flight on that machine. The LLM-only baseline is still to be run.
+
+## Phase 3 fine-tuning
+
+Phase 3 trains the decision models on synthetic data and checks the cascade against the quality
+gate. The gold sets are never trained on: they are for the cascade threshold and the numbers you
+report. Run these steps on the machine that hosts the LLM (the Mac):
+
+```bash
+# 1. Training data from a teacher LLM (AGENT_LLM_* settings; a local model). Resumable.
+uv run python -m evals.decision_bench.generate.teacher --per-label 200
+# 2. Train: one LoRA adapter per GLiNER2.5 model (small, base, Decide), DeBERTa per label set.
+evals/decision_bench/finetune.sh
+# 3. Score the fine-tuned models on the gold sets, with latency.
+evals/decision_bench/bakeoff.sh --config evals/configs/decision_finetuned.yaml \
+    --out evals/.runs/decision_bench/bakeoff/phase3
+# 4. The LLM-only numbers (this run now saves every item's answer).
+uv run python evals/run.py decision_llm_baseline
+# 5. The cascade and the quality gate.
+uv run python -m evals.decision_bench.cascade --model evals/.runs/decision_bench/bakeoff/phase3/*.json \
+    --llm evals/.runs/decision_bench/<stamp of step 4>.json
+```
+
+- **Teacher data** (`generate/teacher.py`). Each call asks for a few items of one label, with a
+  topic and a writing style drawn from fixed lists. Items are dropped when the same LLM, as a
+  judge at temperature 0, picks another label; when they hold a personal identifier; when they
+  repeat an item; or when they are near-copies of a gold item (word-set Jaccard ≥ 0.6). Output goes
+  to `datasets/<label set>.teacher.yaml`, `review_status: draft`: spot-check it before training.
+  PHI is never generated.
+- **GLiNER2.5** (`finetune.py`). GLiNER2 reads the question and the label descriptions as part of
+  its input, so one LoRA adapter per model (r 8, alpha 16) is trained on every Track A and B label
+  set at once, with early stopping on a 10% validation split. The adapter is merged into the model at
+  load time, so inference costs the same as the base model. Bake-off entries: `<model>-ft`.
+- **DeBERTa-v3-small** (`finetune.py`). The plan's control, a classifier head per label set,
+  with pairs as a sentence pair. Bake-off entry: `deberta`. Every decision model has to beat it on
+  Track A.
+- **Cascade** (`cascade.py`). The model answers when its confidence is at least a threshold;
+  otherwise the LLM answers. The threshold maximises cascade accuracy with at most 50% of items sent
+  to the LLM. It is cross-fitted over 5 folds: each gold item is scored by a threshold fitted on the
+  other folds, so the gold numbers are not tuned on themselves. The gate passes when the cascade is
+  within 2 points of LLM-only and at most half the items go to the LLM.
+
+Models go to `evals/.runs/decision_bench/finetune/<model>/` with a `meta.json` (data hashes,
+item counts, validation accuracy, versions). On 4 CPU cores GLiNER2.5 small trains at about
+7 items per second. `--data synthetic` trains on the Phase 1 templates instead of teacher data,
+to check the pipeline without an LLM; don't report those numbers. Vela and OpenDecision have no
+fine-tuning recipe yet, so Phase 3 starts with the models that do.

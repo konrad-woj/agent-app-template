@@ -32,7 +32,7 @@ BENCH_DIR = Path(__file__).parent
 LABEL_SETS_DIR = BENCH_DIR / "label_sets"
 DATASETS_DIR = BENCH_DIR / "datasets"
 
-Source = Literal["gold", "template", "paraphrase"]
+Source = Literal["gold", "template", "paraphrase", "teacher"]
 ReviewStatus = Literal["draft", "reviewed"]
 
 # [[label:text]] marks a PHI span; {{kind:text}} marks protected (clinically important) non-PHI text.

@@ -211,5 +211,30 @@ def test_report_names_the_leader_and_the_latency_gate(tmp_path: Path) -> None:
     env = {"cpu": "test CPU", "cpus": 4, "platform": "linux", "packages": {"torch": "2.12.0"}}
     report = bakeoff.render_report(models, {}, env)
     assert "Zero-shot leader (highest mean macro-F1): good** — p95 450 ms" in report
-    assert "misses the 200 ms gate" in report and "quality gate pending the LLM-only baseline" in report
+    assert "misses the 200 ms gate" in report and "quality gate: see cascade.py with the LLM-only run" in report
     assert "| fast | A | S2 | n/a |" in report
+
+
+def test_report_titles_fine_tuned_runs(tmp_path: Path) -> None:
+    models = [_model_result("deberta", "A", 0.8, 150.0), _model_result("gliner-small-ft", "A", 0.7, 90.0)]
+    env = {"cpu": "test CPU", "cpus": 4, "platform": "linux", "packages": {"torch": "2.12.0"}}
+    report = bakeoff.render_report(models, {}, env)
+    assert report.startswith("# Decision bench — Phase 3 fine-tuned bake-off")
+    assert "**Leader (highest mean macro-F1): deberta** — p95 150 ms" in report
+    assert "meets the 200 ms gate" in report
+
+
+def test_fine_tuned_entries_point_at_the_finetune_folder() -> None:
+    from evals.decision_bench.clients import FINETUNABLE, FINETUNE_DIR, MODELS
+
+    for key in FINETUNABLE:
+        spec = MODELS[f"{key}-ft"]
+        assert spec.kwargs["model_id"] == MODELS[key].kwargs["model_id"]
+        assert spec.kwargs["adapter"] == str(FINETUNE_DIR / key / "adapter")
+    assert MODELS["deberta"].kwargs["run_dir"] == str(FINETUNE_DIR / "deberta")
+    assert FINETUNE_DIR.parts[-3:] == (".runs", "decision_bench", "finetune")
+
+
+def test_finetuned_bakeoff_config_loads() -> None:
+    cfg = bakeoff.load_config(Path("evals/configs/decision_finetuned.yaml"))
+    assert {"gliner-small-ft", "deberta", "vela"} <= set(cfg.models)

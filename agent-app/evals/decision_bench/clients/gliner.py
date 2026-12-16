@@ -3,7 +3,8 @@
 Classification uses the gliner2 v3 `Classifier` API, which takes the question as the task
 instruction and a description per label, and returns the full probability vector (Phase 0 only
 saw the top label's confidence through `classify_text`). Spans use `extract_entities` with the
-phi_hipaa label descriptions as entity types.
+phi_hipaa label descriptions as entity types. A classifier can carry a Phase 3 LoRA adapter
+(`finetune.py`), merged into the base model at load time.
 """
 
 from __future__ import annotations
@@ -20,15 +21,32 @@ TASK = "decision"
 SPAN_THRESHOLD = 0.3  # recall-first; every span client uses the same floor
 
 
+def load_with_adapter(model_id: str, adapter: str) -> Any:
+    """The base model with a Phase 3 LoRA adapter merged in, so inference costs the same as the base."""
+    from pathlib import Path
+
+    from gliner2 import AutoExtractor  # bake-off environment only
+    from peft import PeftModel  # pyright: ignore  # bake-off environment only
+
+    if not (Path(adapter) / "adapter_config.json").exists():
+        raise FileNotFoundError(f"no LoRA adapter in {adapter}; train one with evals/decision_bench/finetune.sh")
+    peft_model: Any = PeftModel.from_pretrained(AutoExtractor.from_pretrained(model_id), adapter)
+    return peft_model.merge_and_unload()
+
+
 class GlinerClassifier:
     supports_batch = True
 
-    def __init__(self, name: str, model_id: str) -> None:
+    def __init__(self, name: str, model_id: str, adapter: str | None = None) -> None:
         from gliner2.classification import Classifier  # pyright: ignore  # bake-off environment only
 
         self.name = name
         self.model_id = model_id
-        self.model = Classifier.from_pretrained(model_id)
+        self.adapter = adapter
+        if adapter is None:
+            self.model = Classifier.from_pretrained(model_id)
+        else:
+            self.model = Classifier(load_with_adapter(model_id, adapter))
         self._schemas: dict[str, Any] = {}
 
     def _schema(self, label_set: LabelSet) -> Any:

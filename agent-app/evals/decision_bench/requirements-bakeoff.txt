@@ -11,3 +11,4 @@ safetensors==0.8.0
 numpy==2.4.6
 pydantic==2.13.4
 pyyaml==6.0.3
+peft==0.21.2
