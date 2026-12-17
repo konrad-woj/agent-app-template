@@ -127,6 +127,17 @@ MODELS: dict[str, ModelSpec] = {
             for key, model_id in FINETUNABLE.items()
         ),
         ModelSpec(
+            "vela-ft",
+            "evals.decision_bench.clients.vela:VelaClassifier",
+            {
+                "model_id": "vllm-sr/Vela-2.0-0.3B",
+                "revision": "d6f03aa9baca4f9017fa8f8e9c2764d3bed3f409",
+                "adapter": str(FINETUNE_DIR / "vela"),
+            },
+            frozenset({"A", "B"}),
+            "Phase 3: our LoRA recipe for Vela (finetune_vela.py); no official one exists",
+        ),
+        ModelSpec(
             "deberta",
             "evals.decision_bench.clients.deberta:DebertaClassifier",
             {"run_dir": str(FINETUNE_DIR / "deberta")},

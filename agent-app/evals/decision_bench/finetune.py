@@ -7,13 +7,16 @@ equals a gold item is dropped. Each label set's items are split per label into t
 validation (`val_share`, fixed seed); validation drives early stopping only. The numbers that
 count come from re-running the bake-off on the gold sets with the fine-tuned models.
 
-Two kinds of model:
+Three kinds of model:
 
 - GLiNER2.5 (small, base, Decide): one LoRA adapter per model, trained on every label set at
   once. GLiNER2 reads the question and the label descriptions as input, so one adapter can serve
   them all. Written to `<FINETUNE_DIR>/<model>/adapter`, loaded by the `<model>-ft` bake-off entries.
 - DeBERTa-v3-small: the plan's control, a classifier head per label set (pairs encoded as a
   sentence pair), written to `<FINETUNE_DIR>/deberta/<label set>/`, loaded by the `deberta` entry.
+- Vela-2.0-0.3B: our own recipe (no official one exists), LoRA on the encoder plus the choice
+  heads, one adapter for every label set (finetune_vela.py). Written to `<FINETUNE_DIR>/vela/`,
+  loaded by the `vela-ft` entry.
 
 Runs in the bake-off environment:
 
@@ -87,6 +90,21 @@ class DebertaConfig(BaseModel):
     patience: int = 2
 
 
+class VelaConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    epochs: int = 3
+    batch_size: int = 8
+    lora_r: int = 8
+    lora_alpha: float = 16.0
+    lora_lr: float = 2e-4
+    head_lr: float = 1e-4  # TRAINING.md's head learning rate
+    shuffle_options: bool = True
+    abstain_drop: float = 0.1  # share of items whose gold option is dropped, with [ABS] as the target
+    patience: int = 1
+
+
 class FinetuneConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -98,6 +116,7 @@ class FinetuneConfig(BaseModel):
     torch_threads: int = 4
     gliner: GlinerConfig
     deberta: DebertaConfig = DebertaConfig()
+    vela: VelaConfig = VelaConfig()
 
 
 def load_config(path: Path) -> FinetuneConfig:
@@ -348,7 +367,7 @@ def train_deberta(label_set: LabelSet, cfg: FinetuneConfig, train: list[Item], v
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=CONFIG)
-    parser.add_argument("--only", choices=["gliner", "deberta"], help="train one kind only")
+    parser.add_argument("--only", choices=["gliner", "deberta", "vela"], help="train one kind only")
     parser.add_argument("--models", nargs="+", help="GLiNER2 models to train (default: the config's)")
     parser.add_argument("--data", help="training file suffix (default: the config's, `teacher`)")
     parser.add_argument("--force", action="store_true", help="replace models already trained")
@@ -405,6 +424,30 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"training deberta for {key}", flush=True)
             results.append(train_deberta(label_set, cfg, train, val))
         (out / "meta.json").write_text(json.dumps({**common, "label_sets": results}, indent=2))
+    if args.only == "vela" or (args.only is None and cfg.vela.enabled):
+        from evals.decision_bench.finetune_vela import train as train_vela
+
+        out = FINETUNE_DIR / "vela"
+        _prepare_out(out, args.force)
+        v = cfg.vela
+        train_items = [(ls, *_pair(i), i.label) for ls, tr, _ in splits.values() for i in tr]
+        val_items = [(ls, *_pair(i), i.label) for ls, _, va in splits.values() for i in va]
+        result = train_vela(
+            train_items,
+            val_items,
+            out,
+            epochs=v.epochs,
+            batch_size=v.batch_size,
+            lora_r=v.lora_r,
+            lora_alpha=v.lora_alpha,
+            lora_lr=v.lora_lr,
+            head_lr=v.head_lr,
+            shuffle_options=v.shuffle_options,
+            abstain_drop=v.abstain_drop,
+            patience=v.patience,
+            seed=cfg.seed,
+        )
+        (out / "meta.json").write_text(json.dumps({**common, **result, "config": v.model_dump()}, indent=2))
     return 0
 
 

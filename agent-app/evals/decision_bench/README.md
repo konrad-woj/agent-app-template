@@ -37,7 +37,8 @@ evals/decision_bench/
 ├── loadgen.py      # Phase 2: closed-loop load at a fixed number of requests in flight
 ├── bakeoff.py      # Phases 2 and 3: quality and latency matrix -> JSON per model + report.md
 ├── bakeoff.sh      # runs bakeoff.py in the pinned environment (requirements-bakeoff.txt)
-├── finetune.py     # Phase 3: GLiNER2.5 LoRA adapters and the DeBERTa control, on synthetic data
+├── finetune.py     # Phase 3: GLiNER2.5 LoRA adapters, Vela and the DeBERTa control, on synthetic data
+├── finetune_vela.py# Phase 3: our Vela 2.0 recipe (LoRA encoder + choice heads); no official one exists
 ├── finetune.sh     # runs finetune.py in the same pinned environment
 └── cascade.py      # Phase 3: model first, LLM on low confidence; cross-fitted threshold, quality gate
 ```
@@ -255,7 +256,7 @@ report. Run these steps on the machine that hosts the LLM (the Mac):
 ```bash
 # 1. Training data from a teacher LLM (AGENT_LLM_* settings; a local model). Resumable.
 uv run python -m evals.decision_bench.generate.teacher --per-label 200
-# 2. Train: one LoRA adapter per GLiNER2.5 model (small, base, Decide), DeBERTa per label set.
+# 2. Train: one LoRA adapter per GLiNER2.5 model (small, base, Decide) and for Vela, DeBERTa per label set.
 evals/decision_bench/finetune.sh
 # 3. Score the fine-tuned models on the gold sets, with latency.
 evals/decision_bench/bakeoff.sh --config evals/configs/decision_finetuned.yaml \
@@ -277,6 +278,13 @@ uv run python -m evals.decision_bench.cascade --model evals/.runs/decision_bench
   its input, so one LoRA adapter per model (r 8, alpha 16) is trained on every Track A and B label
   set at once, with early stopping on a 10% validation split. The adapter is merged into the model at
   load time, so inference costs the same as the base model. Bake-off entries: `<model>-ft`.
+- **Vela-2.0-0.3B** (`finetune_vela.py`). No fine-tuning script has been published: the model
+  repo, its `TRAINING.md` and the vLLM-SR docs were checked on 2026-12-16. `TRAINING.md` gives the
+  original recipe: cross-entropy on choice logits, head learning rate 1e-4, and GLiNER2-style option
+  resampling. Ours follows it with LoRA on the encoder (attention and MLP) instead of a full
+  fine-tune. The choice heads are trained in full and the span heads left alone. Options are
+  shuffled, and for 10% of items the gold option is dropped, with `[ABS]` as the target. Requests
+  are built and tokenised by Vela's own engine, as at inference. Bake-off entry: `vela-ft`.
 - **DeBERTa-v3-small** (`finetune.py`). The plan's control, a classifier head per label set,
   with pairs as a sentence pair. Bake-off entry: `deberta`. Every decision model has to beat it on
   Track A.
@@ -289,5 +297,5 @@ uv run python -m evals.decision_bench.cascade --model evals/.runs/decision_bench
 Models go to `evals/.runs/decision_bench/finetune/<model>/` with a `meta.json` (data hashes,
 item counts, validation accuracy, versions). On 4 CPU cores GLiNER2.5 small trains at about
 7 items per second. `--data synthetic` trains on the Phase 1 templates instead of teacher data,
-to check the pipeline without an LLM; don't report those numbers. Vela and OpenDecision have no
-fine-tuning recipe yet, so Phase 3 starts with the models that do.
+to check the pipeline without an LLM; don't report those numbers. On 4 CPU cores Vela trains on
+360 items in about 2.5 minutes per epoch. OpenDecision has no fine-tuning recipe yet.

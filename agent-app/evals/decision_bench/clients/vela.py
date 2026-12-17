@@ -9,6 +9,9 @@ the gate falls back both when the choice is unsure and when the model would rath
 
 Spans use the 17 PII types Vela was trained on, with its shipped per-length thresholds, mapped
 onto phi_hipaa@1. There is no batch path (`predict(list)` loops), so S2 doesn't apply.
+
+A classifier can carry a Phase 3 adapter (finetune_vela.py): LoRA on the encoder plus retrained
+choice heads, merged at load time.
 """
 
 from __future__ import annotations
@@ -43,10 +46,15 @@ def parts_for(label_set: LabelSet, context: str | None, text: str) -> tuple[list
 class VelaClassifier:
     supports_batch = False
 
-    def __init__(self, name: str, model_id: str, revision: str) -> None:
+    def __init__(self, name: str, model_id: str, revision: str, adapter: str | None = None) -> None:
         self.name = name
         self.model_id = model_id
+        self.adapter = adapter
         self.model = _load(model_id, revision)
+        if adapter is not None:
+            from evals.decision_bench.finetune_vela import load_adapter
+
+            self.model = load_adapter(self.model, adapter)
 
     def predict(self, label_set: LabelSet, context: str | None, text: str) -> Prediction:
         parts, target = parts_for(label_set, context, text)
