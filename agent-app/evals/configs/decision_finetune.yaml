@@ -42,6 +42,16 @@ vela:
   shuffle_options: true
   abstain_drop: 0.1
   patience: 1
+opendecision:
+  # The package's own trainer (opendecision.training) and released recipe: a full fine-tune,
+  # backbone 5e-6, head 5e-5, batch 2 x 4 accumulated, 10% warmup then cosine. Keeps the last step.
+  enabled: true
+  epochs: 3
+  batch_size: 2
+  grad_accum: 4
+  backbone_lr: 5.0e-6
+  head_lr: 5.0e-5
+  warmup_ratio: 0.1
 deberta:
   # The control: a classifier head per label set. Track A is what the plan requires; Track B is
   # trained too, as a cross-encoder reference.

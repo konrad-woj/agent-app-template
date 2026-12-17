@@ -6,10 +6,14 @@ API": that was about one decision per call, not one input).
 
 Confidence is the top `policy` probability, uncalibrated. Phase 0 saw it saturate at 1.0, and the
 model card warns it is overconfident without temperature scaling, which Phase 3 fits.
+
+`model_id` may also be a local directory written by Phase 3 fine-tuning (finetune_opendecision.py);
+`candidates` is shared with it, so training sees the options inference sends.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from evals.decision_bench.clients.prompts import input_text, label_descriptions, question
@@ -17,6 +21,11 @@ from evals.decision_bench.metrics import Prediction
 from evals.decision_bench.schemas import LabelSet
 
 NAME = "decision"
+
+
+def candidates(label_set: LabelSet) -> list[tuple[str, str, str]]:
+    """(id, name the model reads, description) per label, in label-set order."""
+    return [(label, label.replace("_", " "), d) for label, d in label_descriptions(label_set).items()]
 
 
 class OpenDecisionClassifier:
@@ -27,6 +36,10 @@ class OpenDecisionClassifier:
 
         self.name = name
         self.model_id = model_id
+        if Path(model_id).is_absolute() and not (Path(model_id) / "config.json").exists():
+            raise FileNotFoundError(
+                f"no OpenDecision model in {model_id}; train one with evals/decision_bench/finetune.sh --only opendecision"
+            )
         self.model = OpenDecision.from_pretrained(model_id)
         self._decisions: dict[str, Any] = {}
 
@@ -34,10 +47,7 @@ class OpenDecisionClassifier:
         if label_set.key not in self._decisions:
             from opendecision.schema import Candidate, Choice, Decision  # pyright: ignore
 
-            options = [
-                Candidate(id=label, name=label.replace("_", " "), description=description)
-                for label, description in label_descriptions(label_set).items()
-            ]
+            options = [Candidate(id=i, name=n, description=d) for i, n, d in candidates(label_set)]
             self._decisions[label_set.key] = {NAME: Decision(name=question(label_set), spec=Choice(options))}
         return self._decisions[label_set.key]
 

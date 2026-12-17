@@ -12,6 +12,7 @@ models:
   - gliner-base-ft
   - decide-ft
   - vela-ft
+  - opendecision-ft
   - deberta
   - vela
 datasets:

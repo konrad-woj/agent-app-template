@@ -17,6 +17,9 @@ Three kinds of model:
 - Vela-2.0-0.3B: our own recipe (no official one exists), LoRA on the encoder plus the choice
   heads, one adapter for every label set (finetune_vela.py). Written to `<FINETUNE_DIR>/vela/`,
   loaded by the `vela-ft` entry.
+- OpenDecision-Small: the package's own trainer and released recipe (a full fine-tune), one model
+  for every label set (finetune_opendecision.py). Written to `<FINETUNE_DIR>/opendecision/model`,
+  loaded by the `opendecision-ft` entry.
 
 Runs in the bake-off environment:
 
@@ -105,6 +108,18 @@ class VelaConfig(BaseModel):
     patience: int = 1
 
 
+class OpenDecisionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = True
+    epochs: int = 3
+    batch_size: int = 2  # the released recipe: 2 x 4 accumulated
+    grad_accum: int = 4
+    backbone_lr: float = 5e-6
+    head_lr: float = 5e-5
+    warmup_ratio: float = 0.1  # the recipe's 200 of 2000 steps
+
+
 class FinetuneConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -117,6 +132,7 @@ class FinetuneConfig(BaseModel):
     gliner: GlinerConfig
     deberta: DebertaConfig = DebertaConfig()
     vela: VelaConfig = VelaConfig()
+    opendecision: OpenDecisionConfig = OpenDecisionConfig()
 
 
 def load_config(path: Path) -> FinetuneConfig:
@@ -202,7 +218,7 @@ def sha256(path: Path) -> str:
 
 def _versions() -> dict[str, str]:
     out = {}
-    for package in ("torch", "transformers", "gliner2", "peft"):
+    for package in ("torch", "transformers", "gliner2", "peft", "tokz-opendecision"):
         try:
             out[package] = metadata.version(package)
         except metadata.PackageNotFoundError:
@@ -367,7 +383,7 @@ def train_deberta(label_set: LabelSet, cfg: FinetuneConfig, train: list[Item], v
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=CONFIG)
-    parser.add_argument("--only", choices=["gliner", "deberta", "vela"], help="train one kind only")
+    parser.add_argument("--only", choices=["gliner", "deberta", "vela", "opendecision"], help="train one kind only")
     parser.add_argument("--models", nargs="+", help="GLiNER2 models to train (default: the config's)")
     parser.add_argument("--data", help="training file suffix (default: the config's, `teacher`)")
     parser.add_argument("--force", action="store_true", help="replace models already trained")
@@ -448,6 +464,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             seed=cfg.seed,
         )
         (out / "meta.json").write_text(json.dumps({**common, **result, "config": v.model_dump()}, indent=2))
+    if args.only == "opendecision" or (args.only is None and cfg.opendecision.enabled):
+        from evals.decision_bench.finetune_opendecision import train as train_opendecision
+
+        out = FINETUNE_DIR / "opendecision"
+        _prepare_out(out, args.force)
+        o = cfg.opendecision
+        result = train_opendecision(
+            [(ls, *_pair(i), i.label) for ls, tr, _ in splits.values() for i in tr],
+            [(ls, *_pair(i), i.label) for ls, _, va in splits.values() for i in va],
+            out,
+            epochs=o.epochs,
+            batch_size=o.batch_size,
+            grad_accum=o.grad_accum,
+            backbone_lr=o.backbone_lr,
+            head_lr=o.head_lr,
+            warmup_ratio=o.warmup_ratio,
+            seed=cfg.seed,
+        )
+        (out / "meta.json").write_text(json.dumps({**common, **result, "config": o.model_dump()}, indent=2))
     return 0
 
 

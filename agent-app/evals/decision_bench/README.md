@@ -285,6 +285,14 @@ uv run python -m evals.decision_bench.cascade --model evals/.runs/decision_bench
   fine-tune. The choice heads are trained in full and the span heads left alone. Options are
   shuffled, and for 10% of items the gold option is dropped, with `[ABS]` as the target. Requests
   are built and tokenised by Vela's own engine, as at inference. Bake-off entry: `vela-ft`.
+- **OpenDecision-Small** (`finetune_opendecision.py`). The `tokz-opendecision` package ships its
+  own trainer (`opendecision.training`), whose defaults are the released models' recipe: a full
+  fine-tune, backbone learning rate 5e-6 and head 5e-5, batch 2 × 4 accumulated, 10% warmup then
+  cosine, soft cross-entropy on the policy plus 0.25 × outcome loss, and options reshuffled each
+  epoch. We use it as is and only build the examples: state, question and candidates are the ones
+  the bake-off client sends (one shared `candidates` list), with one-hot targets. One model for
+  every label set; it keeps the last step (the trainer has no early stopping) and logs validation
+  accuracy each epoch. Bake-off entry: `opendecision-ft`.
 - **DeBERTa-v3-small** (`finetune.py`). The plan's control, a classifier head per label set,
   with pairs as a sentence pair. Bake-off entry: `deberta`. Every decision model has to beat it on
   Track A.
@@ -298,4 +306,4 @@ Models go to `evals/.runs/decision_bench/finetune/<model>/` with a `meta.json` (
 item counts, validation accuracy, versions). On 4 CPU cores GLiNER2.5 small trains at about
 7 items per second. `--data synthetic` trains on the Phase 1 templates instead of teacher data,
 to check the pipeline without an LLM; don't report those numbers. On 4 CPU cores Vela trains on
-360 items in about 2.5 minutes per epoch. OpenDecision has no fine-tuning recipe yet.
+360 items in about 2.5 minutes per epoch, and OpenDecision in about 1.7 minutes per epoch.

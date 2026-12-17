@@ -138,6 +138,13 @@ MODELS: dict[str, ModelSpec] = {
             "Phase 3: our LoRA recipe for Vela (finetune_vela.py); no official one exists",
         ),
         ModelSpec(
+            "opendecision-ft",
+            "evals.decision_bench.clients.opendecision:OpenDecisionClassifier",
+            {"model_id": str(FINETUNE_DIR / "opendecision" / "model")},
+            frozenset({"A", "B"}),
+            "Phase 3: the package's own trainer and released recipe (finetune_opendecision.py)",
+        ),
+        ModelSpec(
             "deberta",
             "evals.decision_bench.clients.deberta:DebertaClassifier",
             {"run_dir": str(FINETUNE_DIR / "deberta")},
