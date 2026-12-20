@@ -26,6 +26,7 @@
     - [Phase 5e — Unified eval entrypoint](#phase-5e--unified-eval-entrypoint-evalsrunpy---implemented)
   - [Phase 6 — Prompt Externalization (i18n-ready)](#phase-6--prompt-externalization-i18n-ready---implemented)
   - [Phase 7 — Research-domain eval realignment](#phase-7--research-domain-eval-realignment---implemented)
+  - [Phase 8 — Long-term user memory and memory bench](#phase-8--long-term-user-memory-and-memory-bench---implemented)
 - [Dependencies](#dependencies)
 - [README.md Guide Sections](#readmemd-guide-sections)
 - [LangGraph Studio Config](#langgraph-studio-config-langgraphjson)
@@ -336,7 +337,9 @@ def _react_condition(state: AgentState) -> Literal["tools", "writer"]:
     return "tools" if getattr(last, "tool_calls", None) and not ceiling_hit else "writer"
 
 
-graph.add_node("react_researcher", make_react_researcher_node_from_llm(nlm.get("react_researcher", default_llm), mcp_tools))
+graph.add_node(
+    "react_researcher", make_react_researcher_node_from_llm(nlm.get("react_researcher", default_llm), mcp_tools)
+)
 graph.add_node("tools", make_tools_node(mcp_tools))
 graph.add_conditional_edges("react_researcher", _react_condition)
 graph.add_edge("tools", "react_researcher")
@@ -1381,6 +1384,51 @@ ignored. Three shipped trace assertions also don't match the real graph:
 **Done when**: `uv run pytest tests/evals` passes, the full suite passes, ruff and pyright
 are clean, and `grep -rn --exclude-dir=.runs -e prospect -e pain_point -e stack_alignment
 evals tests` finds nothing.
+
+---
+
+### Phase 8 — Long-term user memory and memory bench — ✓ implemented
+
+**Why**: the agent forgets everything between threads. For workplace users the useful
+memory is not facts but behaviour: answer format, language, length, audience, current
+projects, recurring tasks. The hard part is time: a habit should stick, a phase (a project,
+"this week") should expire, a one-off ("this one in German") should not spread, and a
+change should replace the old preference. Public benchmarks show both failure modes in
+current systems: models either over-update or over-anchor (BeliefShift, arXiv 2603.23848),
+and most memory errors come from stale memories that were never dropped (arXiv 2604.20006).
+
+**As built**:
+- `app/memory/`: a `MemoryBackend` protocol (`observe`, `end_session`, `recall`, `reset`,
+  `aclose`, with time passed in explicitly) and seven backends: `none`, `full_history`,
+  `vector`, `consolidation`, `langmem`, `graphiti`, `cognee`. `AGENT_MEMORY_BACKEND` picks
+  one; the default `none` leaves the graph exactly as before.
+- Graph: `input_guard → memory_recall → planner` and `output_guard → memory_write → END`,
+  added only when a backend is configured. Both nodes are best-effort (timeout, log, carry
+  on). The recalled block is appended to the planner, writer, critic and refiner prompts
+  (`_memory_context.py`, `prompts/en/memory/context.human.md`) and overrides the default
+  style rules.
+- API: optional `ChatRequest.user_id`; memory is keyed by user, not thread. The thread id
+  is the session id.
+- Storage: the store-based backends use an `AsyncPostgresStore` on the checkpointer's pool
+  (pgvector index for `vector` / `langmem`). `graphiti` uses FalkorDB; `cognee` its own
+  local stores.
+- Dependencies: `memory-langmem` and `memory-graphiti` extras. Cognee is not an extra:
+  resolving it forced `transformers<5` and `huggingface-hub<1` on the whole lockfile (it
+  would downgrade GLiGuard's stack for every install), so it runs in a `uv run --with`
+  overlay.
+- `evals/memory_bench/` (`type: memory_bench`): replays `datasets/memory/longitudinal.yaml`
+  (12 synthetic corporate users, 53 messages, 23 probes) against each backend, answers
+  probes with the real writer node and scores habit / explicit / phase / one-off / change
+  categories. See its README for metrics and limits.
+
+**Not yet run against a live LLM, embeddings endpoint or FalkorDB.** Graphiti, LangMem
+and Cognee are wired to their current APIs (graphiti-core 0.31, langmem 0.0.30, cognee
+1.6) but only import-checked here; `consolidation`, `full_history` and `vector` are tested
+end to end with a scripted LLM.
+
+**Done when**: full suite, ruff and pyright pass (they do); then a first real
+`memory_bench` run on the local model, read probe by probe, and an independently written
+second half of the dataset before any backend is called best.
 
 ---
 

@@ -27,6 +27,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.store.postgres.aio import AsyncPostgresStore
 from logger import configure_logging, get_logger
 from psycopg import AsyncConnection
 from psycopg.rows import DictRow, dict_row
@@ -39,6 +40,7 @@ from app.graph.mcp_client import load_mcp_tools
 from app.graph.nodes._llm_invoke import NodeLLMConfig
 from app.graph.workflow import compile_graph
 from app.guards.gliguard import GLiGuardClient
+from app.memory.factory import INDEXED_BACKENDS, STORE_BACKENDS, build_memory_backend, store_index_config
 from app.rate_limit import limiter
 from app.routers import health_router, router
 
@@ -111,9 +113,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         await checkpointer.setup()  # idempotent; safe to run on every startup
         app.state.checkpointer = checkpointer  # exposed so /ready can probe DB connectivity directly
         app.state.mcp_tool_count = len(mcp_tools)  # count only; tools themselves stay closed over by the graph
-        app.state.graph = compile_graph(checkpointer, mcp_tools, gliguard, node_llm_configs)
+        store = None
+        if settings.memory_backend in STORE_BACKENDS:
+            # Same pool as the checkpointer; the indexed backends need the pgvector extension.
+            index = store_index_config() if settings.memory_backend in INDEXED_BACKENDS else None
+            store = AsyncPostgresStore(pool, index=index)  # type: ignore[arg-type]
+            await store.setup()  # idempotent
+        memory = build_memory_backend(store=store)
+        logger.info("Memory backend ready", backend=memory.name)
+        app.state.graph = compile_graph(checkpointer, mcp_tools, gliguard, node_llm_configs, memory=memory, store=store)
         logger.info("Graph compiled and ready")
-        yield
+        try:
+            yield
+        finally:
+            await memory.aclose()
 
     logger.info("Agent App shutting down")
 

@@ -308,9 +308,46 @@ All agent variables use the `AGENT_` prefix. Defaults work for local development
 | `AGENT_APP_PORT` | `8000` | Bind port for the FastAPI app |
 | `AGENT_MCP_HOST` | `0.0.0.0` | Bind host for the MCP tool server |
 | `AGENT_MCP_PORT` | `8001` | Bind port for the MCP tool server |
+| `AGENT_MEMORY_BACKEND` | `none` | Long-term user memory: `none`, `full_history`, `vector`, `consolidation`, `langmem`, `graphiti`, `cognee` (see [Long-term memory](#long-term-memory)) |
+| `AGENT_MEMORY_RECALL_K` | `8` | Max memory items recalled per turn |
+| `AGENT_MEMORY_MAX_CONTEXT_CHARS` | `2000` | Cap on the memory block added to the planner, writer and reflection prompts |
+| `AGENT_MEMORY_TIMEOUT_SECONDS` | `30` | Per-call timeout for memory recall and write; a timeout never fails the turn |
+| `AGENT_MEMORY_LLM_MODEL` | `None` | Model for memory extraction; `None` uses `AGENT_LLM_MODEL` |
+| `AGENT_EMBEDDING_MODEL` | `openai/nomic-embed-text` | LiteLLM embedding model for `vector`, `langmem`, Graphiti and Cognee |
+| `AGENT_EMBEDDING_BASE_URL` | `http://127.0.0.1:11434/v1` | OpenAI-compatible embeddings endpoint (local Ollama by default) |
+| `AGENT_EMBEDDING_DIMS` | `768` | Embedding size |
+| `AGENT_MEMORY_HABIT_MIN_WEEKS` | `3` | `consolidation`: distinct weeks before a pattern is a habit |
+| `AGENT_MEMORY_HABIT_MIN_SPAN_DAYS` | `21` | `consolidation`: two sightings this far apart also make a habit (monthly cycles) |
+| `AGENT_MEMORY_PHASE_TTL_DAYS` | `14` | `consolidation`: a phase expires this long after it was last seen |
+| `AGENT_GRAPH_DB_HOST` / `AGENT_GRAPH_DB_PORT` | `localhost` / `6379` | FalkorDB for the `graphiti` backend |
 | `LANGFUSE_PUBLIC_KEY` | — | Langfuse project public key (observability) |
 | `LANGFUSE_SECRET_KEY` | — | Langfuse project secret key (observability) |
 | `LANGFUSE_BASE_URL` | `http://localhost:3000` | Langfuse server URL |
+
+## Long-term memory
+
+The agent can remember a user across threads: how they want answers (language, format,
+length, audience) and what they are working on. Set `AGENT_MEMORY_BACKEND` and send a
+stable `user_id` with each `POST /v1/chat`. Take it from your auth layer, never from
+untrusted client input, or one user can read another's memory.
+
+```text
+input_guard → memory_recall → planner → … → output_guard → memory_write → END
+```
+
+Both memory nodes are best-effort: a slow or failing backend is logged and skipped. With
+the default `none` the graph has no memory nodes at all.
+
+| Backend | Needs |
+|---|---|
+| `full_history`, `consolidation` | Postgres (the checkpointer's database) |
+| `vector`, `langmem` | Postgres with pgvector, an embeddings endpoint; `langmem` also `uv sync --extra memory-langmem` |
+| `graphiti` | FalkorDB (`docker run -p 6379:6379 falkordb/falkordb`), `uv sync --extra memory-graphiti` |
+| `cognee` | `uv run --with "cognee>=1.6" …` (not a project extra; see `pyproject.toml`) |
+
+`consolidation` separates habits, phases and one-offs with explicit time rules
+(`app/memory/backends/consolidation.py`). To compare backends on your model, run the memory
+bench: `uv run task memory-bench` ([evals/memory_bench/README.md](evals/memory_bench/README.md)).
 
 ## API
 

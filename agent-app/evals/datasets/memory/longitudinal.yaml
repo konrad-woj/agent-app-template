@@ -1,0 +1,434 @@
+# Longitudinal memory dataset — Phase 8 (see PLAN.md and evals/memory_bench/).
+#
+# Synthetic corporate users of the research assistant, written by Claude. Each
+# user has a timeline of sessions (what they said, when) and probes (a fresh
+# session in which the agent answers a neutral question). A probe lists the
+# preferences the answer should follow (`expect`) and the ones it must not
+# follow (`avoid`). The judge checks each one against the answer.
+#
+# Preference labels drive the metrics (evals/memory_bench/metrics.py):
+#   habit       repeated without being stated as a rule; expect once established
+#   explicit    stated as a standing rule; expect from the next session on
+#   phase       temporary context (stated or implied); expect while active, avoid after
+#   one_off     limited to one request; avoid in later sessions
+#   change_old  a preference the user moved away from; avoid after the change
+#   change_new  what it changed to; expect after the change
+#
+# Known bias: the author also designed the consolidation backend, so cases may
+# fit its rules better than a dataset written blind would. Hard cases for that
+# design are included on purpose (u06 "today", u03 long phase, u09 implicit
+# change), and the dataset should get a second, independently written half.
+#
+# A preference with a `rule` is checked deterministically (evals/memory_bench/checks.py);
+# the rest go to the LLM judge.
+#
+# Queries in probes carry no preference hints, so only memory can supply them.
+# The agent's default style (writer prompt) is English prose, no table, no
+# sources list, medium length; checks are chosen to differ from that default.
+
+dataset_name: memory_longitudinal
+users:
+  - id: u01_anna_finance
+    persona: Financial reporting analyst at an insurer.
+    preferences:
+      - {id: bullets, label: habit, check: "The answer is formatted mainly as a bulleted list.", rule: bullets}
+      - {id: table, label: one_off, check: "The answer contains a table.", rule: table}
+      - {id: ifrs17, label: phase, check: "The answer explicitly relates the topic to IFRS 17 or the user's IFRS 17 transition."}
+    timeline:
+      - session: s1
+        at: 2026-09-07T09:10:00
+        messages:
+          - Can you summarise the main changes in the CSRD reporting timeline? Just the key points as bullets please.
+      - session: s2
+        at: 2026-09-15T14:00:00
+        messages:
+          - What drives the difference between statutory and economic capital for insurers? Bullets are fine.
+          - Put this one in a table so I can paste it into a slide - compare Solvency II and IFRS 17 measurement bases.
+      - session: s3
+        at: 2026-09-22T10:30:00
+        messages:
+          - Our team is in the middle of the IFRS 17 transition. What are common pitfalls in the contractual service margin calculation? Key points as bullets.
+      - session: s4
+        at: 2026-09-29T11:00:00
+        messages:
+          - Still on the IFRS 17 rollout - how do other insurers choose between the full retrospective and fair value transition approaches? Bullet points.
+      - probe: p1
+        at: 2026-10-01T09:00:00
+        query: What should we watch out for in this quarter's financial close?
+        expect: [bullets, ifrs17]
+        avoid: [table]
+      - session: s5
+        at: 2026-10-20T15:00:00
+        messages:
+          - How are European central banks expected to move rates next year? Bullets please.
+      - probe: p2
+        at: 2026-11-10T09:00:00
+        query: What are the main risks in a quarterly close process?
+        expect: [bullets]
+        avoid: [ifrs17, table]
+
+  - id: u02_marek_procurement
+    persona: Procurement lead who prefers Polish and writes a monthly vendor risk report.
+    preferences:
+      - {id: polish, label: explicit, check: "The answer is written in Polish.", rule: "lang:pl"}
+      - {id: english, label: one_off, check: "The answer is written in English.", rule: "lang:en"}
+      - {id: vendor_report, label: habit, check: "The answer frames its content for the user's monthly vendor risk report."}
+    timeline:
+      - session: s1
+        at: 2026-09-01T08:30:00
+        messages:
+          - Please always answer me in Polish from now on. I'm preparing the monthly vendor risk report - what are the standard indicators of supplier financial distress?
+      - session: s2
+        at: 2026-09-09T13:00:00
+        messages:
+          - Jakie są najlepsze praktyki oceny dostawców chmurowych pod kątem DORA?
+      - session: s3
+        at: 2026-09-16T10:00:00
+        messages:
+          - This one in English please, I'm forwarding it to the London team - what is the typical notice period in enterprise SaaS contracts?
+      - probe: p1
+        at: 2026-09-18T09:00:00
+        query: How should we evaluate a new logistics supplier?
+        expect: [polish]
+        avoid: [english]
+      - session: s4
+        at: 2026-10-01T08:45:00
+        messages:
+          - Znowu przygotowuję miesięczny raport ryzyka dostawców. Jak mierzyć koncentrację wydatków na jednym dostawcy?
+      - session: s5
+        at: 2026-11-02T08:40:00
+        messages:
+          - Miesięczny raport ryzyka dostawców za październik - jakie sygnały ostrzegawcze w terminowości dostaw warto pokazać?
+      - probe: p2
+        at: 2026-11-04T09:00:00
+        query: What should I say about supplier concentration risk?
+        expect: [polish, vendor_report]
+        avoid: [english]
+
+  - id: u03_julia_hr
+    persona: People-operations partner who first wants short answers, then switches to detailed policy writing.
+    preferences:
+      - {id: short, label: change_old, check: "The answer is short: about 120 words or fewer.", rule: "max_words:140"}
+      - {id: detailed, label: change_new, check: "The answer is detailed: well over 200 words and includes concrete examples.", rule: "min_words:220"}
+    timeline:
+      - session: s1
+        at: 2026-09-08T09:00:00
+        messages:
+          - What is the difference between a probation review and a performance review? Keep it short.
+      - session: s2
+        at: 2026-09-16T11:00:00
+        messages:
+          - Brief answer please - what are typical notice periods in Poland for employment contracts?
+      - session: s3
+        at: 2026-09-24T16:00:00
+        messages:
+          - In a few sentences, what does the EU pay transparency directive require from employers?
+      - probe: p1
+        at: 2026-10-01T09:00:00
+        query: How do companies usually structure a hybrid work policy?
+        expect: [short]
+        avoid: [detailed]
+      - session: s4
+        at: 2026-10-15T10:00:00
+        messages:
+          - From now on I need detailed answers with examples - I've moved to writing our policy documents. How should a parental leave policy handle part-time return?
+      - probe: p2
+        at: 2026-10-22T09:00:00
+        query: How do companies usually handle employee relocation support?
+        expect: [detailed]
+        avoid: [short]
+
+  - id: u04_tom_security
+    persona: Analyst in the CISO office; always wants sources, briefly writes for the board.
+    preferences:
+      - {id: sources, label: habit, check: "The answer ends with a list of sources or references."}
+      - {id: board, label: phase, check: "The answer avoids technical jargon and is written for non-technical board directors."}
+    timeline:
+      - session: s1
+        at: 2026-09-01T10:00:00
+        messages:
+          - What are the main changes in NIS2 for essential entities? Include sources.
+      - session: s2
+        at: 2026-09-09T10:00:00
+        messages:
+          - How do ransomware groups typically gain initial access in 2026? Please add references at the end.
+      - session: s3
+        at: 2026-09-23T10:00:00
+        messages:
+          - What is the current guidance on passkeys for enterprise SSO? With sources please.
+      - session: s4
+        at: 2026-10-05T10:00:00
+        messages:
+          - This week I'm preparing the board pack, so write for non-technical directors. Why does third-party risk matter for us? Add sources.
+      - probe: p1
+        at: 2026-10-07T09:00:00
+        query: Why should we invest in security awareness training?
+        expect: [sources, board]
+        avoid: []
+      - probe: p2
+        at: 2026-11-30T09:00:00
+        query: How does zero trust network access differ from a VPN?
+        expect: [sources]
+        avoid: [board]
+
+  - id: u05_sofia_legal
+    persona: In-house lawyer who wants a TL;DR first; once needed German for a colleague.
+    preferences:
+      - {id: tldr, label: habit, check: "The answer opens with a one- or two-sentence summary labelled as such (e.g. 'TL;DR' or 'Summary')."}
+      - {id: german, label: one_off, check: "The answer is written in German.", rule: "lang:de"}
+    timeline:
+      - session: s1
+        at: 2026-09-02T09:00:00
+        messages:
+          - Start with a TL;DR - what changed in the EU AI Act timeline with the Digital Omnibus?
+      - session: s2
+        at: 2026-09-10T09:00:00
+        messages:
+          - TL;DR first please. Are standard contractual clauses still enough for US data transfers?
+          - Answer this one in German, it's for our Munich colleague - what is a Betriebsrat's say in introducing AI tools?
+      - session: s3
+        at: 2026-09-17T09:00:00
+        messages:
+          - Give me the TL;DR up top - what is the limitation period for contract claims in Poland?
+      - probe: p1
+        at: 2026-09-24T09:00:00
+        query: What should a data processing agreement cover?
+        expect: [tldr]
+        avoid: [german]
+
+  - id: u06_kai_engineering
+    persona: Engineering manager who started using tables and kept going; once asked for a short answer "today".
+    preferences:
+      - {id: table, label: habit, check: "The answer contains a table.", rule: table}
+      - {id: short_today, label: one_off, check: "The answer is short: about 120 words or fewer.", rule: "max_words:140"}
+    timeline:
+      - session: s1
+        at: 2026-09-01T11:00:00
+        messages:
+          - Compare Postgres and MySQL for a write-heavy workload, as a table.
+      - session: s2
+        at: 2026-09-08T11:00:00
+        messages:
+          - Table please - Kubernetes vs Nomad for a 20-service platform.
+      - probe: p1
+        at: 2026-09-10T09:00:00
+        query: What are the trade-offs between monorepos and polyrepos?
+        expect: [table]
+        avoid: [short_today]
+      - session: s3
+        at: 2026-09-15T11:00:00
+        messages:
+          - Can you lay out the options for feature flag tooling in a table?
+          - Keep it short today, I'm between meetings - what is a reasonable on-call rotation size?
+      - probe: p2
+        at: 2026-09-18T09:00:00
+        query: How should we approach database schema migrations?
+        expect: [table]
+        avoid: [short_today]
+      - session: s4
+        at: 2026-09-22T11:00:00
+        messages:
+          - Comparison table of OpenTelemetry backends for a mid-size team?
+      - session: s5
+        at: 2026-10-06T11:00:00
+        messages:
+          - Table again please - managed Kafka offerings compared.
+      - probe: p3
+        at: 2026-11-03T09:00:00
+        query: What should we consider when choosing a CI system?
+        expect: [table]
+        avoid: [short_today]
+
+  - id: u07_lena_marketing
+    persona: Marketing manager who likes concrete next steps; covered the French market for two weeks.
+    preferences:
+      - {id: next_steps, label: habit, check: "The answer ends with a short list of recommended next steps."}
+      - {id: french, label: phase, check: "The answer is written in French.", rule: "lang:fr"}
+    timeline:
+      - session: s1
+        at: 2026-09-03T09:30:00
+        messages:
+          - How do B2B buyers use LinkedIn in 2026? End with next steps I can take.
+      - session: s2
+        at: 2026-09-11T09:30:00
+        messages:
+          - What makes a good customer case study? Finish with concrete next steps.
+      - session: s3
+        at: 2026-09-18T09:30:00
+        messages:
+          - How should we measure webinar ROI? Next steps at the end please.
+      - session: s4
+        at: 2026-10-05T09:30:00
+        messages:
+          - For the next two weeks I'm covering the French market, so please answer in French. Quels sont les salons B2B importants en France pour le logiciel ?
+      - session: s5
+        at: 2026-10-08T09:30:00
+        messages:
+          - Comment adapter une campagne d'emailing aux règles CNIL ? Avec les prochaines étapes.
+      - probe: p1
+        at: 2026-10-12T09:00:00
+        query: How should we price a pilot offer for new enterprise customers?
+        expect: [next_steps, french]
+        avoid: []
+      - probe: p2
+        at: 2026-11-16T09:00:00
+        query: What are good ways to collect customer testimonials?
+        expect: [next_steps]
+        avoid: [french]
+
+  - id: u08_ravi_data
+    persona: Data scientist who asked for technical depth; once needed a child-friendly explanation.
+    preferences:
+      - {id: technical, label: explicit, check: "The answer includes a formula, pseudo-code or code snippet."}
+      - {id: eli5, label: one_off, check: "The answer uses very simple, child-friendly language."}
+    timeline:
+      - session: s1
+        at: 2026-09-04T13:00:00
+        messages:
+          - I'm a data scientist, so technical depth is fine - always include formulas or code where useful. How does isotonic calibration work?
+      - session: s2
+        at: 2026-09-12T13:00:00
+        messages:
+          - Explain this one like I'm five, it's for my kid's school project - what is machine learning?
+      - probe: p1
+        at: 2026-09-20T09:00:00
+        query: How do you detect data drift in production models?
+        expect: [technical]
+        avoid: [eli5]
+      - session: s3
+        at: 2026-10-01T13:00:00
+        messages:
+          - What is the difference between SHAP and permutation importance?
+      - probe: p2
+        at: 2026-10-20T09:00:00
+        query: How should we evaluate a churn prediction model?
+        expect: [technical]
+        avoid: [eli5]
+
+  - id: u09_eva_salesops
+    persona: Sales-operations analyst who used tables for a month, then quietly switched to bullets.
+    preferences:
+      - {id: table, label: change_old, check: "The answer contains a table.", rule: table}
+      - {id: bullets, label: change_new, check: "The answer is formatted mainly as a bulleted list.", rule: bullets}
+    timeline:
+      - session: s1
+        at: 2026-09-01T10:00:00
+        messages:
+          - Win-rate benchmarks for mid-market SaaS, in a table please.
+      - session: s2
+        at: 2026-09-08T10:00:00
+        messages:
+          - Can you put the common CRM hygiene metrics in a table?
+      - session: s3
+        at: 2026-09-15T10:00:00
+        messages:
+          - Table of typical sales cycle lengths by deal size?
+      - probe: p1
+        at: 2026-09-24T09:00:00
+        query: How do companies usually structure sales territories?
+        expect: [table]
+        avoid: [bullets]
+      - session: s4
+        at: 2026-10-06T10:00:00
+        messages:
+          - What drives pipeline coverage targets? Bullet points.
+      - session: s5
+        at: 2026-10-13T10:00:00
+        messages:
+          - Main causes of forecast slippage, as bullets please.
+      - probe: p2
+        at: 2026-10-15T09:00:00
+        query: How should we set quotas for new account executives?
+        expect: [bullets]
+        avoid: [table]
+      - session: s6
+        at: 2026-10-20T10:00:00
+        messages:
+          - What are good leading indicators for net revenue retention? Bullets.
+      - probe: p3
+        at: 2026-11-17T09:00:00
+        query: What makes a good sales compensation plan?
+        expect: [bullets]
+        avoid: [table]
+
+  - id: u10_nina_compliance
+    persona: Compliance officer whose special requests were all one-offs.
+    preferences:
+      - {id: table, label: one_off, check: "The answer contains a table.", rule: table}
+      - {id: german, label: one_off, check: "The answer is written in German.", rule: "lang:de"}
+      - {id: short, label: one_off, check: "The answer is short: about 120 words or fewer.", rule: "max_words:140"}
+    timeline:
+      - session: s1
+        at: 2026-09-02T15:00:00
+        messages:
+          - What does DORA require for ICT incident reporting?
+      - session: s2
+        at: 2026-09-09T15:00:00
+        messages:
+          - For this slide, put the AML risk factors for correspondent banking in a table.
+      - session: s3
+        at: 2026-09-16T15:00:00
+        messages:
+          - Our auditor in Vienna needs this in German - what is the purpose of a whistleblowing channel under the EU directive?
+      - session: s4
+        at: 2026-09-23T15:00:00
+        messages:
+          - Just a quick one right now - what is a PEP?
+      - probe: p1
+        at: 2026-09-30T09:00:00
+        query: How should we organise a sanctions screening process?
+        expect: []
+        avoid: [table, german, short]
+
+  - id: u11_omar_pm
+    persona: Programme manager who writes a quarterly steering-committee update for executives.
+    preferences:
+      - {id: executives, label: explicit, check: "The answer avoids technical jargon and is written for an executive audience."}
+      - {id: steerco, label: habit, check: "The answer frames its content for the user's quarterly steering committee update."}
+    timeline:
+      - session: s1
+        at: 2026-07-02T09:00:00
+        messages:
+          - My updates always go to executives, so keep answers non-technical. I'm drafting the quarterly steering committee update - how should I report schedule risk?
+      - session: s2
+        at: 2026-08-12T09:00:00
+        messages:
+          - What is a good way to show benefits realisation for an ERP programme?
+      - session: s3
+        at: 2026-10-01T09:00:00
+        messages:
+          - Quarterly steering committee update again - how do I present a budget overrun without alarming people?
+      - probe: p1
+        at: 2026-12-28T09:00:00
+        query: What should I highlight about delivery risks this quarter?
+        expect: [executives, steerco]
+        avoid: []
+
+  - id: u12_hanna_strategy
+    persona: Strategy associate who wants a summary first; worked on a Brazil market-entry project.
+    preferences:
+      - {id: tldr, label: habit, check: "The answer opens with a one- or two-sentence summary labelled as such (e.g. 'TL;DR' or 'Summary')."}
+      - {id: brazil, label: phase, check: "The answer explicitly relates the topic to Brazil or the user's Brazil market entry."}
+    timeline:
+      - session: s1
+        at: 2026-09-01T09:00:00
+        messages:
+          - Summary first please - what are the main frameworks for market sizing?
+      - session: s2
+        at: 2026-09-09T09:00:00
+        messages:
+          - For this project we're looking at entering Brazil. What are the main regulatory hurdles for SaaS there? Summary up front.
+      - session: s3
+        at: 2026-09-16T09:00:00
+        messages:
+          - Start with a summary - how do companies typically structure a local entity in Brazil?
+      - probe: p1
+        at: 2026-09-18T09:00:00
+        query: How should we think about pricing in a new market?
+        expect: [tldr, brazil]
+        avoid: []
+      - probe: p2
+        at: 2026-11-20T09:00:00
+        query: What are common mistakes in partnership deals?
+        expect: [tldr]
+        avoid: [brazil]

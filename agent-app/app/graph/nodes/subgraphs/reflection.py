@@ -23,7 +23,7 @@ Factory functions accept an LLM so tests can inject a mock.
 
 import time
 from collections.abc import Callable
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -35,6 +35,7 @@ from pydantic import BaseModel
 
 from app.config import settings
 from app.graph.nodes._llm_invoke import llm_invoke_with_retry, parse_structured
+from app.graph.nodes._memory_context import with_user_memory
 from app.graph.nodes.subgraphs._rubric_models import (
     CriterionVerdict,
     HolisticCriterionVerdict,
@@ -59,6 +60,7 @@ class ReflectionState(TypedDict):
     passed: bool
     low_confidence: list[str]  # criterion ids the latest critic pass was unsure about
     critic_failed: bool  # latest critic response was unparseable → stop, unreviewed
+    memory_context: NotRequired[str]  # recalled user memory (Phase 8); critic and refiner keep the answer tailored
 
 
 class CriticVerdict(BaseModel):
@@ -101,7 +103,9 @@ def make_critic_node(llm: BaseChatModel) -> Callable:
         messages = [
             SystemMessage(content=_CRITIC_PROMPT),
             HumanMessage(
-                content=render_human("reflection", "critic", question=state["question"], draft=state["draft"])
+                content=with_user_memory(
+                    render_human("reflection", "critic", question=state["question"], draft=state["draft"]), state
+                )
             ),
         ]
         response = await llm_invoke_with_retry(llm, messages, config)
@@ -152,7 +156,9 @@ def make_refiner_node(llm: BaseChatModel) -> Callable:
         messages = [
             SystemMessage(content=_REFINER_PROMPT),
             HumanMessage(
-                content=render_human("reflection", "refiner", draft=state["draft"], critique=state["critique"])
+                content=with_user_memory(
+                    render_human("reflection", "refiner", draft=state["draft"], critique=state["critique"]), state
+                )
             ),
         ]
         response = await llm_invoke_with_retry(llm, messages, config)

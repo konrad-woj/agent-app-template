@@ -232,10 +232,10 @@ async def chat(
             result = await graph.ainvoke(Command(resume=body.approve), config)
         else:
             # Fresh turn: inject the new human message.
-            result = await graph.ainvoke(
-                {"messages": [HumanMessage(content=body.message)], "status": "planning"},
-                config,
-            )
+            turn_input: dict = {"messages": [HumanMessage(content=body.message)], "status": "planning"}
+            if body.user_id:
+                turn_input["user_id"] = body.user_id
+            result = await graph.ainvoke(turn_input, config)
 
         # After invocation, check if the graph is now at a new interrupt.
         post_snapshot = await graph.aget_state(config)
@@ -368,7 +368,10 @@ async def chat_stream(
             await graph.aupdate_state(config, {"messages": [HumanMessage(content=body.message)]})
         graph_input = Command(resume=body.approve)
     else:
-        graph_input = {"messages": [HumanMessage(content=body.message)], "status": "planning"}
+        turn_input: dict = {"messages": [HumanMessage(content=body.message)], "status": "planning"}
+        if body.user_id:
+            turn_input["user_id"] = body.user_id
+        graph_input = turn_input
 
     return StreamingResponse(
         _generate(graph, graph_input, config, request),

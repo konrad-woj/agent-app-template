@@ -4,9 +4,9 @@ Exposes two functions:
   create_graph()   — returns the uncompiled StateGraph (LangGraph Studio).
   compile_graph()  — compiles with checkpointer + LLM + MCP tools (main.py lifespan).
 
-Full graph:
-  START → input_guard → planner → plan_review (interrupt) → resume_guard → react_researcher
-        → writer → verify_subgraph → reflection_subgraph → output_guard → END
+Full graph (memory_recall / memory_write only when AGENT_MEMORY_BACKEND != none):
+  START → input_guard → [memory_recall] → planner → plan_review (interrupt) → resume_guard → react_researcher
+        → writer → verify_subgraph → reflection_subgraph → output_guard → [memory_write] → END
 
 Dead-letter routing: every node that can raise is wrapped with @with_dead_letter.
 The after() helper is used on each outgoing edge to detect dead_letter before
@@ -26,12 +26,14 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.store.base import BaseStore
 
 from app.config import settings
 from app.graph.nodes._dead_letter import after, dead_letter_node, with_dead_letter
 from app.graph.nodes._llm_invoke import NodeLLMConfig, build_llm
 from app.graph.nodes._messages import get_turn_question
 from app.graph.nodes.input_guard import make_input_guard_node
+from app.graph.nodes.memory import make_memory_recall_node, make_memory_write_node
 from app.graph.nodes.output_guard import make_output_guard_node
 from app.graph.nodes.planner import make_plan_review_node, make_planner_node
 from app.graph.nodes.react_researcher import make_react_researcher_node_from_llm, make_tools_node
@@ -41,6 +43,7 @@ from app.graph.nodes.subgraphs.verification import VerificationState, build_veri
 from app.graph.nodes.writer import make_writer_node
 from app.graph.state import AgentState
 from app.guards.gliguard import GLiGuardClient
+from app.memory.base import MemoryBackend
 
 
 class _NullGuard:
@@ -84,6 +87,11 @@ def _dead_letter_aware_route(state: AgentState, blocked_status: str, safe_route:
 def _input_guard_condition(state: AgentState) -> Literal["planner", "dead_letter", "__end__"]:
     """Route after input_guard: exception → dead_letter, blocked → END, safe → planner."""
     return _dead_letter_aware_route(state, "blocked", "planner")  # type: ignore[return-value]
+
+
+def _input_guard_condition_with_memory(state: AgentState) -> Literal["memory_recall", "dead_letter", "__end__"]:
+    """Route after input_guard when long-term memory is on: safe → memory_recall (then planner)."""
+    return _dead_letter_aware_route(state, "blocked", "memory_recall")  # type: ignore[return-value]
 
 
 def _planner_condition(state: AgentState) -> Literal["plan_review", "dead_letter", "__end__"]:
@@ -132,6 +140,7 @@ def _make_run_reflection(llm: BaseChatModel) -> Callable:
             "passed": False,
             "low_confidence": [],
             "critic_failed": False,
+            "memory_context": state.get("memory_context", ""),
         }
         result = await compiled.ainvoke(reflection_input, config)
         return {
@@ -151,8 +160,10 @@ def _build_graph(
     gliguard: GLiGuardClient | _NullGuard,
     fact_check_tool: BaseTool | None = None,
     node_llms: Mapping[str, BaseChatModel] | None = None,
+    memory: MemoryBackend | None = None,
 ) -> StateGraph:
     nlm = node_llms or {}
+    use_memory = memory is not None and memory.name != "none"
     graph: StateGraph = StateGraph(AgentState)
 
     # Nodes — each falls back to default_llm when not overridden
@@ -172,10 +183,17 @@ def _build_graph(
     graph.add_node("reflection_subgraph", _make_run_reflection(nlm.get("reflection", default_llm)))
     graph.add_node("output_guard", make_output_guard_node(gliguard))  # type: ignore[arg-type]
     graph.add_node("dead_letter", dead_letter_node)
+    if use_memory:
+        graph.add_node("memory_recall", make_memory_recall_node(memory))  # type: ignore[arg-type]
+        graph.add_node("memory_write", make_memory_write_node(memory))  # type: ignore[arg-type]
 
     # Edges
     graph.add_edge(START, "input_guard")
-    graph.add_conditional_edges("input_guard", _input_guard_condition)
+    if use_memory:
+        graph.add_conditional_edges("input_guard", _input_guard_condition_with_memory)
+        graph.add_edge("memory_recall", "planner")
+    else:
+        graph.add_conditional_edges("input_guard", _input_guard_condition)
     graph.add_conditional_edges("planner", _planner_condition)
     graph.add_conditional_edges("plan_review", _plan_review_condition)
     graph.add_conditional_edges("resume_guard", _resume_guard_condition)
@@ -184,7 +202,11 @@ def _build_graph(
     graph.add_conditional_edges("writer", after("verify_subgraph"))
     graph.add_conditional_edges("verify_subgraph", after("reflection_subgraph"))
     graph.add_conditional_edges("reflection_subgraph", after("output_guard"))
-    graph.add_conditional_edges("output_guard", after(END))
+    if use_memory:
+        graph.add_conditional_edges("output_guard", after("memory_write"))
+        graph.add_edge("memory_write", END)
+    else:
+        graph.add_conditional_edges("output_guard", after(END))
     graph.add_edge("dead_letter", END)
 
     return graph
@@ -239,6 +261,8 @@ def compile_graph(
     mcp_tools: list[BaseTool],
     gliguard: GLiGuardClient,
     node_llm_configs: dict[str, NodeLLMConfig] | None = None,
+    memory: MemoryBackend | None = None,
+    store: BaseStore | None = None,
 ) -> CompiledStateGraph:
     """Compile the graph with a Postgres checkpointer for production use.
 
@@ -252,8 +276,13 @@ def compile_graph(
         node_llm_configs: Per-node LLM overrides keyed by node name.
             Valid keys: input_guard, planner, react_researcher, writer,
             verification, reflection.
+        memory: Long-term memory backend (Phase 8). None or NoMemory → no memory nodes.
+        store: BaseStore passed to compile() so nodes can reach it via get_store();
+            the store-based memory backends already hold their own reference.
     """
     default_llm = build_llm()
     fact_check_tool = next((t for t in mcp_tools if t.name == "fact_check"), None)
     node_llms = {name: build_llm(cfg) for name, cfg in (node_llm_configs or {}).items()}
-    return _build_graph(default_llm, mcp_tools, gliguard, fact_check_tool, node_llms).compile(checkpointer=checkpointer)
+    return _build_graph(default_llm, mcp_tools, gliguard, fact_check_tool, node_llms, memory).compile(
+        checkpointer=checkpointer, store=store
+    )

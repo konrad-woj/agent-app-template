@@ -43,6 +43,8 @@ class TestResolve:
             "node_eval": "node_eval",
             "decision_baseline": "decision_bench",
             "decision_llm_baseline": "decision_bench",
+            "memory_bench": "memory_bench",
+            "memory_bench_cognee": "memory_bench",
         }
 
 
@@ -54,6 +56,7 @@ class TestDispatch:
             ("guardrail_redteam", "evals.guardrail_redteam"),
             ("node_eval", "evals.node_eval"),
             ("decision_baseline", "evals.decision_bench.run"),
+            ("memory_bench", "evals.memory_bench.run"),
         ],
     )
     def test_dispatches_to_the_matching_runner(self, name: str, module: str) -> None:

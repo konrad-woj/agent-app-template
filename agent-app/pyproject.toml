@@ -26,6 +26,17 @@ dependencies = [
     "slowapi>=0.1.9",
 ]
 
+[project.optional-dependencies]
+# Long-term memory backends (Phase 8, see PLAN.md). The core app needs none of
+# these: AGENT_MEMORY_BACKEND defaults to "none", and the in-process backends
+# (full_history, vector, consolidation) only use langgraph's BaseStore.
+memory-langmem = ["langmem>=0.0.30"]
+memory-graphiti = ["graphiti-core[falkordb]>=0.31"]
+# Cognee is deliberately not an extra: resolving it forces transformers<5 and
+# huggingface-hub<1 on the whole lockfile, which would downgrade the GLiGuard
+# stack for every install. The memory bench runs it in an overlay instead:
+#   uv run --with "cognee>=1.6" python evals/run.py memory_bench_cognee
+
 [dependency-groups]
 dev = [
     "langgraph-cli[inmem]",
@@ -88,6 +99,7 @@ mcp = { cmd = "python -m app.mcp", help = "Run the MCP tool server (AGENT_MCP_HO
 app = { cmd = "uvicorn app.main:app --reload", help = "Run the FastAPI app with auto-reload" }
 redteam = { cmd = "python evals/run.py guardrail_redteam", help = "Run the categorized guardrail red-team suite against a live agent-app server (requires app + Postgres)" }
 node-eval = { cmd = "python evals/run.py node_eval", help = "Run per-node quality checks against the configured LLM (no app server or Postgres needed)" }
+memory-bench = { cmd = "python evals/run.py memory_bench", help = "Compare long-term memory backends on synthetic user timelines (needs the LLM + embeddings endpoints; see evals/memory_bench/README.md)" }
 experiment = { cmd = "python evals/run.py exp_baseline", help = "Run the HTTP-driven eval experiment against a live agent-app server (requires app + Postgres)" }
 
 [build-system]

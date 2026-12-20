@@ -1,0 +1,16 @@
+# Memory bench, Cognee only. Cognee isn't a project extra (it forces transformers<5
+# on the whole lockfile), so run it in an overlay environment:
+#
+#   uv run --with "cognee>=1.6" python evals/run.py memory_bench_cognee
+#
+# Compare its numbers with a memory_bench.yaml run on the same deployment.
+
+type: memory_bench
+dataset: memory/longitudinal.yaml
+backends:
+  - none
+  - cognee
+deployment: null
+judge_deployment: null
+runs: 1
+users: null

@@ -20,6 +20,7 @@ The repo is a monorepo with three packages:
 - **Reliability safeguards** — configurable ceilings for reflection loops, ReAct steps, LLM timeouts, retries, and total pipeline supersteps
 - **SSE streaming** — writer-node tokens streamed as Server-Sent Events; keepalive ping prevents proxy idle-timeout
 - **Langfuse observability** — optional tracing; configure via `LANGFUSE_*` env vars
+- **Long-term user memory** — pluggable backends (vector, LangMem, Graphiti, Cognee, and a consolidation memory that tells habits from phases from one-offs) plus a memory bench to compare them; see [agent-app/evals/memory_bench](agent-app/evals/memory_bench/README.md)
 
 ## Decisions and research
 
