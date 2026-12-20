@@ -13,6 +13,10 @@ class ChatRequest(BaseModel):
     thread_id: str = Field(max_length=128)
     message: str = Field(max_length=MAX_REQUEST_MESSAGE_LEN)
     approve: bool | None = None  # None = new turn; True/False = resume interrupt
+    # Long-term memory key (Phase 8). Memory spans threads, so it needs a stable user id;
+    # None → this turn neither reads nor writes memory. Take it from your auth layer, never
+    # from untrusted client input, or one user can read another's memory.
+    user_id: str | None = Field(default=None, max_length=128)
 
     _validate_not_blank = field_validator("thread_id", "message")(_not_blank)
 

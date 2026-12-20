@@ -397,6 +397,16 @@ class TestChatInterruptedThread:
         assert isinstance(invoked_input, Command)
         assert invoked_input.resume is True
 
+    async def test_user_id_is_passed_into_graph_state(self, client: AsyncClient, mock_graph: MagicMock) -> None:
+        mock_graph.aget_state = AsyncMock(return_value=_snapshot())
+        mock_graph.ainvoke = AsyncMock(return_value={"status": "done", "final_answer": "Answer"})
+
+        await client.post("/v1/chat", json={"thread_id": "t-u1", "message": "hi", "user_id": "alice"})
+        assert mock_graph.ainvoke.call_args[0][0]["user_id"] == "alice"
+
+        await client.post("/v1/chat", json={"thread_id": "t-u2", "message": "hi"})
+        assert "user_id" not in mock_graph.ainvoke.call_args[0][0]
+
     async def test_approve_false_resumes_with_reject_command(self, client: AsyncClient, mock_graph: MagicMock) -> None:
         mock_graph.aget_state = AsyncMock(side_effect=[_interrupted_snapshot(), _snapshot()])
         mock_graph.ainvoke = AsyncMock(return_value={"status": "aborted"})

@@ -1,0 +1,38 @@
+# Memory bench config — Phase 8 (see PLAN.md and evals/memory_bench/README.md).
+#
+# Usage:
+#   uv run python evals/run.py memory_bench
+#   uv run task memory-bench
+#
+# Replays evals/datasets/memory/longitudinal.yaml against each backend and scores
+# whether the writer's answers follow habits and explicit rules, use phases only
+# while they last, and ignore one-offs. Needs the LLM endpoint (AGENT_LLM_*) and,
+# for vector/langmem, the embeddings endpoint (AGENT_EMBEDDING_*, default local
+# Ollama nomic-embed-text). No app server or Postgres: the bench uses an
+# InMemoryStore.
+#
+# graphiti needs FalkorDB: set AGENT_GRAPH_DB_PATH=.data/graph.db to run it embedded
+# (falkordblite, no server), or run docker run -p 6379:6379 falkordb/falkordb,
+# and the memory-graphiti extra; langmem needs the memory-langmem extra:
+#   uv sync --extra memory-langmem --extra memory-graphiti
+# cognee has its own config (memory_bench_cognee.yaml).
+
+type: memory_bench
+dataset: memory/longitudinal.yaml
+backends:
+  - none            # control: what the writer does with no memory
+  - full_history    # ceiling-style control: every past message, newest first
+  - vector          # semantic search over past messages
+  - consolidation   # habit / phase / one-off rules over LLM-extracted signals
+  - langmem         # LangChain LangMem memory manager on a BaseStore
+  - graphiti        # Zep's temporal knowledge graph (FalkorDB)
+
+# LiteLLM model id for the writer and the backends' extraction; null → AGENT_LLM_MODEL.
+deployment: null
+# The judge only reads checks a rule can't decide (audience, framing, summaries,
+# sources). A stronger judge than the agent model is worth it; null → deployment.
+judge_deployment: null
+# Repeat the whole bench; LLM extraction and the writer vary run to run.
+runs: 1
+# Subset of user ids for a quick run; null → all.
+users: null

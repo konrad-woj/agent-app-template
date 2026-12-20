@@ -24,6 +24,8 @@ Example .env:
     LOG_ENV=production
 """
 
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -169,6 +171,62 @@ class Settings(BaseSettings):
             "seconds for in-flight requests to finish before forcibly cancelling them and closing "
             "the Postgres connection pool. Keep this below the deployment's terminationGracePeriodSeconds "
             "(k8s default 30s) so the process exits cleanly on its own instead of being SIGKILLed."
+        ),
+    )
+
+    # ── Long-term memory (Phase 8, see PLAN.md and app/memory/) ──────────────
+    memory_backend: Literal["none", "full_history", "vector", "consolidation", "langmem", "graphiti", "cognee"] = Field(
+        default="none",
+        description=(
+            "Cross-thread user memory backend. 'none' adds no memory nodes to the graph. "
+            "langmem/graphiti need the memory-langmem / memory-graphiti extras; cognee runs in an overlay "
+            "(see pyproject.toml)."
+        ),
+    )
+    memory_recall_k: int = Field(default=8, description="Maximum memory items recalled per turn.")
+    memory_max_context_chars: int = Field(
+        default=2000,
+        description="Hard cap on the rendered memory block injected into the planner and writer prompts.",
+    )
+    memory_timeout_seconds: float = Field(
+        default=30.0,
+        description="Per-call timeout for memory recall and write. A timeout or error never fails the turn.",
+    )
+    memory_llm_model: str | None = Field(
+        default=None,
+        description="LiteLLM model id for memory extraction (consolidation, langmem, graphiti, cognee). None → AGENT_LLM_MODEL.",
+    )
+    embedding_model: str = Field(
+        default="openai/nomic-embed-text",
+        description="LiteLLM embedding model id for the vector/langmem backends and Graphiti/Cognee embedders.",
+    )
+    embedding_base_url: str | None = Field(
+        default="http://127.0.0.1:11434/v1",
+        description="OpenAI-compatible embeddings endpoint (default: local Ollama). None → provider default.",
+    )
+    embedding_dims: int = Field(default=768, description="Embedding vector size (nomic-embed-text: 768).")
+    memory_habit_min_weeks: int = Field(
+        default=3,
+        description="consolidation backend: distinct ISO weeks a pattern must appear in before it counts as a habit.",
+    )
+    memory_habit_min_span_days: int = Field(
+        default=21,
+        description=(
+            "consolidation backend: two or more sightings at least this many days apart also count as a habit, "
+            "so monthly or quarterly work cycles qualify."
+        ),
+    )
+    memory_phase_ttl_days: int = Field(
+        default=14,
+        description="consolidation backend: a phase stays active this many days after it was last seen.",
+    )
+    graph_db_host: str = Field(default="localhost", description="FalkorDB host for the graphiti backend.")
+    graph_db_port: int = Field(default=6379, description="FalkorDB port for the graphiti backend.")
+    graph_db_path: str | None = Field(
+        default=None,
+        description=(
+            "File path for an embedded FalkorDB (falkordblite) instead of a server; no Docker needed. "
+            "When set, graph_db_host/port are ignored."
         ),
     )
 

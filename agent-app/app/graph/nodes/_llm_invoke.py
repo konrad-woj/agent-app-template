@@ -74,6 +74,8 @@ class NodeLLMConfig:
         one that checks it.
       - PROVIDER_DEFAULT_URL without api_key_env lets LiteLLM read the provider's standard
         variable (e.g. ANTHROPIC_API_KEY), which then goes only to that provider's endpoint.
+      - A global AGENT_LLM_BASE_URL with neither AGENT_LLM_API_KEY nor OPENAI_API_KEY set sends
+        NO_KEY_PLACEHOLDER, so a keyless local server works with no key configured.
     """
 
     model: str | None = None
@@ -98,7 +100,13 @@ def _resolve_endpoint(cfg: NodeLLMConfig) -> tuple[str | None, str | None]:
                 "the global endpoint always uses AGENT_LLM_API_KEY"
             )
         # AGENT_LLM_BASE_URL="" means the provider's default endpoint, same as PROVIDER_DEFAULT_URL
-        return settings.llm_base_url or None, settings.llm_api_key
+        api_base = settings.llm_base_url or None
+        api_key = settings.llm_api_key
+        if api_base and api_key is None and not os.environ.get("OPENAI_API_KEY"):
+            # Keyless local server: LiteLLM's OpenAI client refuses to send a request with no
+            # key at all, so send the placeholder. OPENAI_API_KEY, when set, still wins (as before).
+            api_key = NO_KEY_PLACEHOLDER
+        return api_base, api_key
 
     if cfg.api_key_env is not None:
         api_key = os.environ.get(cfg.api_key_env) or None

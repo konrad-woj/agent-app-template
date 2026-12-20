@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from app.graph.nodes._dead_letter import with_dead_letter
 from app.graph.nodes._llm_invoke import llm_invoke_with_retry, parse_structured
+from app.graph.nodes._memory_context import with_user_memory
 from app.graph.nodes._messages import get_turn_question
 from app.prompts.loader import load_system, render_human
 
@@ -51,7 +52,7 @@ def make_writer_node(llm: BaseChatModel) -> Callable:
             message_count=len(state["messages"]),
         )
         plan_summary = "\n".join(plan)
-        context = render_human("writer", "draft", question=question, plan_summary=plan_summary)
+        context = with_user_memory(render_human("writer", "draft", question=question, plan_summary=plan_summary), state)
         messages = [
             SystemMessage(content=_SYSTEM_PROMPT),
             HumanMessage(content=context),

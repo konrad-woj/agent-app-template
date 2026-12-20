@@ -34,6 +34,7 @@ from app.config import settings
 from app.graph.nodes._dead_letter import with_dead_letter
 from app.graph.nodes._guard_verdict import GuardVerdict
 from app.graph.nodes._llm_invoke import llm_invoke_with_retry, parse_structured
+from app.graph.nodes._memory_context import with_user_memory
 from app.graph.nodes._messages import get_last_human_text
 from app.guards.gliguard import GLiGuardClient
 from app.prompts.loader import load_system, render_human
@@ -57,7 +58,7 @@ def make_planner_node(llm: BaseChatModel, gliguard: GLiGuardClient) -> Callable:
 
         messages = [
             SystemMessage(content=_PLAN_SYSTEM_PROMPT),
-            HumanMessage(content=str(user_text)),
+            HumanMessage(content=with_user_memory(str(user_text), state)),
         ]
         response = await llm_invoke_with_retry(llm, messages, config)
         plan_text = str(response.content)

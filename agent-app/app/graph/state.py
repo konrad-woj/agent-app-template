@@ -18,7 +18,7 @@ All other fields (plain TypedDict entries) are last-write-wins: whichever node
 writes them last wins. That is intentional for scalar fields like ``status``.
 """
 
-from typing import Annotated, TypedDict
+from typing import Annotated, NotRequired, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
@@ -46,3 +46,6 @@ class AgentState(TypedDict):
     status: str
     guard_reason: str | None  # set when input_guard or output_guard blocks
     dead_letter: DeadLetterInfo | None  # set by with_dead_letter on unhandled exception
+    # Long-term memory (Phase 8, app/memory/). Only read when a memory backend is configured.
+    user_id: NotRequired[str]  # who the memory belongs to; set from ChatRequest.user_id
+    memory_context: NotRequired[str]  # rendered block from memory_recall; "" when nothing is known
