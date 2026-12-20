@@ -1,0 +1,25 @@
+# Memory bench on the generated dev split (evals/memory_bench/generate.py).
+#
+# Usage:
+#   uv run python evals/run.py memory_bench_generated_dev
+#
+# Tuning split: change prompts, thresholds and backends against this one freely.
+#
+# Ground truth comes from what each user says, not from any backend's thresholds,
+# and every check is a deterministic rule (layout, length, language), so no LLM judge
+# is involved. Reported with user-clustered bootstrap CIs; see evals/memory_bench/README.md.
+
+type: memory_bench
+dataset: memory/generated_dev.yaml
+dataset_sha256: null
+backends:
+  - none
+  - full_history
+  - vector
+  - consolidation
+  - langmem
+  - graphiti
+deployment: null
+judge_deployment: null
+runs: 3
+users: null

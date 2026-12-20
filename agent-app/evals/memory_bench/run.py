@@ -48,6 +48,7 @@ from evals.memory_bench.schemas import (
     User,
     load_dataset,
 )
+from evals.memory_bench.stats import bootstrap_ci, paired_difference
 
 JUDGE_SYSTEM = """You check whether an assistant's answer follows specific preferences of the user who asked.
 
@@ -242,6 +243,23 @@ def _report(results: list[CheckResult], timings: dict[str, BackendTiming]) -> No
     ):
         print(f"{label:<24}" + "".join(f"{fn(timings[b]):>{width + 2}.2f}" for b in backends))
     print("═" * (24 + (width + 2) * len(backends)))
+    uncertainty = _uncertainty(results, backends)
+    print("95% CI, users resampled (overall pass rate):")
+    for b, ci in uncertainty["overall_ci"].items():
+        print(f"  {b:<{width}}  {ci[0]:.0%}  [{ci[1]:.0%}, {ci[2]:.0%}]" if ci else f"  {b:<{width}}  -")
+    if uncertainty["vs_best"]:
+        best = uncertainty["best"]
+        print(f"Paired difference vs {best} (CI excluding 0 = a real gap):")
+        for b, d in uncertainty["vs_best"].items():
+            print(f"  {b:<{width}}  {d[0]:+.0%}  [{d[1]:+.0%}, {d[2]:+.0%}]" if d else f"  {b:<{width}}  -")
+
+
+def _uncertainty(results: list[CheckResult], backends: list[str]) -> dict[str, Any]:
+    overall = {b: bootstrap_ci(results, b) for b in backends}
+    ranked = [b for b in backends if overall[b] is not None]
+    best = max(ranked, key=lambda b: overall[b][0]) if ranked else None  # type: ignore[index]
+    vs_best = {b: paired_difference(results, b, best) for b in backends if b != best} if best else {}
+    return {"overall_ci": overall, "best": best, "vs_best": vs_best}
 
 
 async def run_async(
@@ -291,6 +309,7 @@ async def run_async(
         payload = {
             "config": cfg.model_dump(),
             "summary": {b: s.__dict__ for b, s in summarise(results).items()},
+            "uncertainty": _uncertainty(results, list(summarise(results))),
             "timings": {b: t.__dict__ for b, t in timings.items()},
             "checks": as_dicts(results),
             "probes": [t.__dict__ for t in traces],

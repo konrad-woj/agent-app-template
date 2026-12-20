@@ -222,6 +222,13 @@ class Settings(BaseSettings):
     )
     graph_db_host: str = Field(default="localhost", description="FalkorDB host for the graphiti backend.")
     graph_db_port: int = Field(default=6379, description="FalkorDB port for the graphiti backend.")
+    graph_db_path: str | None = Field(
+        default=None,
+        description=(
+            "File path for an embedded FalkorDB (falkordblite) instead of a server; no Docker needed. "
+            "When set, graph_db_host/port are ignored."
+        ),
+    )
 
 
 settings = Settings()

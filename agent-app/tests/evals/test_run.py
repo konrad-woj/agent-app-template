@@ -45,6 +45,8 @@ class TestResolve:
             "decision_llm_baseline": "decision_bench",
             "memory_bench": "memory_bench",
             "memory_bench_cognee": "memory_bench",
+            "memory_bench_generated_dev": "memory_bench",
+            "memory_bench_generated_test": "memory_bench",
         }
 
 

@@ -232,7 +232,9 @@ Each key stays with its own endpoint: `AGENT_LLM_API_KEY` only goes to `AGENT_LL
 its own URL and no `api_key_env` sends the placeholder `no-key`, so LiteLLM can't fall back to
 `OPENAI_API_KEY` and send it to that host. The global endpoint has no such guard: if
 `AGENT_LLM_API_KEY` is unset, LiteLLM sends `OPENAI_API_KEY` there, so set it (any text for a local
-server) whenever `OPENAI_API_KEY` is in your environment or `.env`. A missing or empty `api_key_env`
+server) whenever `OPENAI_API_KEY` is in your environment or `.env`. With neither key set, the global
+endpoint gets `no-key`, so a keyless local server (Ollama, vLLM, llama.cpp) works with no key at all,
+and so do all memory backends. A missing or empty `api_key_env`
 variable stops startup with an error. Thinking (`AGENT_LLM_THINKING`, `NodeLLMConfig.thinking`) only
 applies to nodes with an OpenAI-compatible URL; a node on `PROVIDER_DEFAULT_URL` sends no thinking
 fields, because hosted APIs reject fields they don't know. Use `PROVIDER_DEFAULT_URL` with the

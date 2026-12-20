@@ -11,7 +11,8 @@
 # Ollama nomic-embed-text). No app server or Postgres: the bench uses an
 # InMemoryStore.
 #
-# graphiti additionally needs FalkorDB (docker run -p 6379:6379 falkordb/falkordb)
+# graphiti needs FalkorDB: set AGENT_GRAPH_DB_PATH=.data/graph.db to run it embedded
+# (falkordblite, no server), or run docker run -p 6379:6379 falkordb/falkordb,
 # and the memory-graphiti extra; langmem needs the memory-langmem extra:
 #   uv sync --extra memory-langmem --extra memory-graphiti
 # cognee has its own config (memory_bench_cognee.yaml).

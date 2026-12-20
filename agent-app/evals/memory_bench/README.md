@@ -68,14 +68,60 @@ Every probe check is a (preference, should-apply) pair, so each category is a pa
 `none` gives the base rate: what the writer does with no memory at all. A backend is only
 useful where it beats `none`.
 
+## Bias controls
+
+The hand-written `longitudinal.yaml` was authored alongside the `consolidation` backend,
+so its timings can fit that backend's rules. Four controls stop that from deciding the
+result:
+
+1. **Generated splits with threshold-free truth.** `generate.py` builds users from
+   templates, seeded, and labels every case from what the user *says*: "from now on" is
+   explicit, "just for this one" is one-off, a phase opens and closes in the user's words,
+   and a habit is a style asked for unprompted in at least 4 sessions. Session gaps are
+   sampled from 1 to 12 days, independent of any backend setting, so habits squeezed into
+   ten days and phases lasting six weeks both occur. A backend with fixed week or TTL
+   rules is tested on cases its author did not pick.
+2. **Ambiguous cases are reported, not scored.** A style seen exactly twice is labelled
+   `ambiguous`. Its row shows how often a backend generalised, and it is left out of
+   `overall` and the CIs, so no design choice is rewarded by the label.
+3. **No judge on the generated splits.** Every generated preference is a rule (layout,
+   length, language). The LLM judge, and its bias, only applies to `longitudinal.yaml`.
+4. **Held-out test split.** `dev` and `test` use disjoint halves of every phrasing and
+   topic pool. Tune prompts, thresholds and backends on `memory_bench_generated_dev`.
+   Run `memory_bench_generated_test` once at the end. Its config pins the file's
+   SHA-256, so the run refuses to start if the dataset was edited after results were seen.
+
+Every report ends with a **95% bootstrap CI** per backend and a **paired difference** to the
+best backend. Both resample users rather than checks, because one user's checks fail
+together. Only a paired CI that excludes 0 supports "A beats B". With 40 users expect
+intervals of about ±10 points, so close results are ties.
+
+Pre-registered before any real run: habit = 4+ unprompted sightings; 2 sightings =
+ambiguous; 1 sighting then a probe = the style must be ignored. Change these only with a
+new test split.
+
+Regenerate with:
+
+```bash
+uv run python -m evals.memory_bench.generate --split dev  --users 40 --seed 1
+uv run python -m evals.memory_bench.generate --split test --users 40 --seed 2  # then update the pinned hash
+```
+
+Still open: an independently written dataset half (colleagues, or a model from another
+vendor writing from the labels alone), judge calibration on `longitudinal.yaml` (about 50
+human-labelled verdicts, report agreement), and adapters for public benchmarks
+(LongMemEval, PersonaMem) as an outside check.
+
 ## Limits — read before quoting numbers
 
 - **Small and synthetic.** 12 users, 23 probes, written by Claude. Good for comparing
   backends on the same footing, not for absolute claims.
-- **Author bias.** The same author designed the `consolidation` rules and the dataset.
-  Hard cases for those rules are included on purpose (u03 explicit change after a habit,
-  u06 "today", u09 an unannounced switch), but the dataset needs an independently written
-  half before its numbers say anything about `consolidation` versus the others.
+- **Author bias.** The same author designed the `consolidation` rules and
+  `longitudinal.yaml`. Hard cases for those rules are included on purpose (u03 explicit
+  change after a habit, u06 "today", u09 an unannounced switch). Prefer the generated
+  splits (see Bias controls) when comparing `consolidation` with the others.
+- **Rule checks need a contrast with the default.** `short` (≤120 words) passes whenever
+  the writer's default answer is short. Read every row against `none`.
 - **The judge is an LLM** for checks without a rule. Use a stronger `judge_deployment`
   than the agent model when you can, and read the reasoning saved per verdict.
 - **One run is noisy.** LLM extraction and the writer vary; use `runs: 3` or more before

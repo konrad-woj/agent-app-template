@@ -7,17 +7,23 @@ is Graphiti's hybrid search (BM25 + vector, RRF), restricted to the user's
 ``group_id``, minus facts that were invalid at ``at``.
 
 Local setup: an OpenAI-compatible LLM endpoint with JSON output (the app's
-AGENT_LLM_* settings), an embeddings endpoint (AGENT_EMBEDDING_*), and FalkorDB:
+AGENT_LLM_* settings), an embeddings endpoint (AGENT_EMBEDDING_*), and FalkorDB,
+either embedded (AGENT_GRAPH_DB_PATH=./.graphiti.db, no Docker) or a server:
     docker run -p 6379:6379 falkordb/falkordb
+No API key is needed for local endpoints: a placeholder is sent.
 """
 
 from __future__ import annotations
 
+import os
 import re
 from datetime import UTC, datetime
 
 from app.config import settings
 from app.memory.base import MemoryItem, MemoryRecall, Observation
+
+# graphiti-core sends anonymous usage events to PostHog unless this is false; user memory stays local.
+os.environ.setdefault("GRAPHITI_TELEMETRY_ENABLED", "false")
 
 _LOCAL_KEY = "no-key"
 
@@ -65,8 +71,15 @@ class GraphitiMemory:
                 base_url=settings.embedding_base_url,
             )
         )
+        if settings.graph_db_path:
+            # Embedded FalkorDB (falkordblite): a local file, no server.
+            from redislite.async_falkordb_client import AsyncFalkorDB
+
+            driver = FalkorDriver(falkor_db=AsyncFalkorDB(settings.graph_db_path))  # type: ignore[arg-type]
+        else:
+            driver = FalkorDriver(host=settings.graph_db_host, port=settings.graph_db_port)
         self.graphiti = Graphiti(
-            graph_driver=FalkorDriver(host=settings.graph_db_host, port=settings.graph_db_port),
+            graph_driver=driver,
             llm_client=OpenAIGenericClient(config=llm_config),
             embedder=embedder,
             # Constructed because Graphiti requires one; the default search() recipe (RRF) never calls it.

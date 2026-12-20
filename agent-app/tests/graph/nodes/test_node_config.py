@@ -316,3 +316,33 @@ class TestCompileGraphNodeLLMConfigs:
         assert cfg_by_name["planner"].temperature == 0.0
         assert cfg_by_name["react_researcher"].temperature == 0.0
         assert cfg_by_name["output_guard"].temperature == 0.0
+
+
+class TestKeylessGlobalEndpoint:
+    def _kwargs(self, monkeypatch, url: str, openai_key: str | None) -> dict:
+        if openai_key is None:
+            monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        else:
+            monkeypatch.setenv("OPENAI_API_KEY", openai_key)
+        with (
+            patch("app.graph.nodes._llm_invoke.ChatLiteLLM") as mock_cls,
+            patch("app.graph.nodes._llm_invoke.settings") as mock_settings,
+        ):
+            mock_settings.llm_model = "openai/default-model"
+            mock_settings.llm_base_url = url
+            mock_settings.llm_api_key = None
+            mock_settings.llm_thinking = False
+            mock_settings.llm_timeout_seconds = 60.0
+            mock_settings.llm_max_retries = 3
+            build_llm()
+        _, kwargs = mock_cls.call_args
+        return kwargs
+
+    def test_local_url_without_any_key_sends_placeholder(self, monkeypatch) -> None:
+        assert self._kwargs(monkeypatch, _GLOBAL_URL, None)["api_key"] == NO_KEY_PLACEHOLDER
+
+    def test_openai_key_fallback_unchanged(self, monkeypatch) -> None:
+        assert self._kwargs(monkeypatch, _GLOBAL_URL, "sk-x")["api_key"] is None
+
+    def test_provider_default_endpoint_unchanged(self, monkeypatch) -> None:
+        assert self._kwargs(monkeypatch, "", None)["api_key"] is None

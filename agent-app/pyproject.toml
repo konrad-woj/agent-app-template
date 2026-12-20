@@ -31,7 +31,7 @@ dependencies = [
 # these: AGENT_MEMORY_BACKEND defaults to "none", and the in-process backends
 # (full_history, vector, consolidation) only use langgraph's BaseStore.
 memory-langmem = ["langmem>=0.0.30"]
-memory-graphiti = ["graphiti-core[falkordb]>=0.31"]
+memory-graphiti = ["graphiti-core[falkordb,falkordblite]>=0.31"]
 # Cognee is deliberately not an extra: resolving it forces transformers<5 and
 # huggingface-hub<1 on the whole lockfile, which would downgrade the GLiGuard
 # stack for every install. The memory bench runs it in an overlay instead:

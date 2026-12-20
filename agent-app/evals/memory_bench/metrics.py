@@ -16,8 +16,13 @@ The categories name the failure modes from the research behind this phase
   old_pref_applied     change_old, expected     → before the change
   new_pref_adopted     change_new, expected     → adopts the change
   new_pref_premature   change_new, avoided      → before the change
+  ambiguous_applied    ambiguous, expected      → descriptive only, never scored
 
-Rates are pass rates (higher is better) for every category.
+``ambiguous`` marks cases where people would disagree (a style seen twice, say).
+Its "pass rate" is just how often the backend generalised; it is left out of
+``accuracy`` and of every bootstrap CI, so no backend is rewarded for one choice.
+
+Rates are pass rates (higher is better) for every scored category.
 """
 
 from __future__ import annotations
@@ -38,6 +43,8 @@ CATEGORY = {
     ("change_old", False): "old_pref_dropped",
     ("change_new", True): "new_pref_adopted",
     ("change_new", False): "new_pref_premature",
+    ("ambiguous", True): "ambiguous_applied",
+    ("ambiguous", False): "ambiguous_applied",
 }
 
 # Order in reports: what memory should do, then what it must not do.
@@ -54,7 +61,10 @@ REPORT_ORDER = (
     "explicit_premature",
     "new_pref_premature",
     "one_off_applied",
+    "ambiguous_applied",
 )
+
+SCORED_CATEGORIES = frozenset(c for c in CATEGORY.values() if c != "ambiguous_applied")
 
 
 @dataclass(frozen=True)
@@ -83,7 +93,7 @@ class BackendSummary:
     backend: str
     checks: int
     scored: int
-    accuracy: float  # mean correct over scored checks
+    accuracy: float  # mean correct over scored checks, ambiguous ones excluded
     by_category: dict[str, tuple[float, int]]  # category -> (pass rate, n)
     errors: int
 
@@ -94,17 +104,19 @@ def summarise(results: list[CheckResult]) -> dict[str, BackendSummary]:
         by_backend[r.backend].append(r)
     out: dict[str, BackendSummary] = {}
     for backend, rs in by_backend.items():
-        scored = [r for r in rs if r.correct is not None]
+        answered = [r for r in rs if r.correct is not None]
+        scored = [r for r in answered if r.category in SCORED_CATEGORIES]
         cats: dict[str, list[bool]] = defaultdict(list)
-        for r in scored:
-            cats[r.category].append(bool(r.correct))
+        for r in answered:
+            # ambiguous: record whether the preference was applied, not whether that was "right"
+            cats[r.category].append(bool(r.applied) if r.category not in SCORED_CATEGORIES else bool(r.correct))
         out[backend] = BackendSummary(
             backend=backend,
             checks=len(rs),
             scored=len(scored),
             accuracy=sum(bool(r.correct) for r in scored) / len(scored) if scored else 0.0,
             by_category={c: (sum(v) / len(v), len(v)) for c in REPORT_ORDER if (v := cats.get(c))},
-            errors=len(rs) - len(scored),
+            errors=len(rs) - len(answered),
         )
     return out
 

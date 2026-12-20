@@ -1,0 +1,26 @@
+# Memory bench on the generated test split (evals/memory_bench/generate.py).
+#
+# Usage:
+#   uv run python evals/run.py memory_bench_generated_test
+#
+# Held-out split: run it once, after the dev split is final. The hash below pins the
+# file, so the run refuses to start if anyone edits the dataset after seeing results.
+#
+# Ground truth comes from what each user says, not from any backend's thresholds,
+# and every check is a deterministic rule (layout, length, language), so no LLM judge
+# is involved. Reported with user-clustered bootstrap CIs; see evals/memory_bench/README.md.
+
+type: memory_bench
+dataset: memory/generated_test.yaml
+dataset_sha256: 5c2b0e175c1cd0f6788f8f270a0ecf4ae795a3ac000e17b4a16a01e9b7703fe4
+backends:
+  - none
+  - full_history
+  - vector
+  - consolidation
+  - langmem
+  - graphiti
+deployment: null
+judge_deployment: null
+runs: 3
+users: null
